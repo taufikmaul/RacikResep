@@ -4,6 +4,7 @@ import { MainLayout } from "@/components/main-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ActivityLogDialog } from "@/components/activity-log-dialog"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Package, ChefHat, Calculator, TrendingUp, Activity, Eye, PieChartIcon, BarChart3Icon } from "lucide-react"
@@ -30,8 +31,10 @@ import { useRecipes } from "@/contexts/recipes-context"
 export default function DashboardPage() {
   const [showActivityLog, setShowActivityLog] = useState(false)
   const { formatCurrency } = useSettings()
-  const { ingredients } = useIngredients()
-  const { recipes } = useRecipes()
+  const { ingredients, loading: ingredientsLoading } = useIngredients()
+  const { recipes, loading: recipesLoading } = useRecipes()
+
+  const isLoading = ingredientsLoading || recipesLoading
 
   const stats = {
     ingredients: ingredients.length,
@@ -56,7 +59,7 @@ export default function DashboardPage() {
 
   const ingredientCategoryData = ingredients.reduce(
     (acc, ingredient) => {
-      const category = ingredient.category || "Uncategorized"
+      const category = ingredient.category_id || "Uncategorized"
       acc[category] = (acc[category] || 0) + 1
       return acc
     },
@@ -127,6 +130,47 @@ export default function DashboardPage() {
     }
   }
 
+  if (isLoading) {
+    return (
+      <MainLayout>
+        <div className="space-y-6">
+          <div>
+            <Skeleton className="h-8 w-64" />
+            <Skeleton className="h-4 w-96 mt-2" />
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i}>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <Skeleton className="h-4 w-24" />
+                  <Skeleton className="h-4 w-4" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-8 w-16" />
+                  <Skeleton className="h-3 w-32 mt-1" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <div className="grid lg:grid-cols-3 gap-6">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i}>
+                <CardHeader>
+                  <Skeleton className="h-6 w-48" />
+                  <Skeleton className="h-4 w-64" />
+                </CardHeader>
+                <CardContent>
+                  <Skeleton className="h-[200px] w-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </MainLayout>
+    )
+  }
   return (
     <MainLayout>
       <div className="space-y-6">

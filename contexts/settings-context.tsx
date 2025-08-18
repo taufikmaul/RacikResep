@@ -62,6 +62,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [appSettings, setAppSettings] = useState<AppSettings>(defaultAppSettings)
 
   useEffect(() => {
+    // Keep settings in localStorage as they are user preferences, not core business data
     const savedRestaurantInfo = localStorage.getItem("racikresep-restaurant-info")
     const savedAppSettings = localStorage.getItem("racikresep-app-settings")
 

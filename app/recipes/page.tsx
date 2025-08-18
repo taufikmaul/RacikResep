@@ -8,6 +8,7 @@ import { RecipeDrawer } from "@/components/recipe-drawer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useSettings } from "@/contexts/settings-context"
 import { useRecipes } from "@/contexts/recipes-context"
 import { useToast } from "@/hooks/use-toast"
@@ -15,7 +16,7 @@ import { Plus, Pencil, Trash2, CheckCircle } from "lucide-react"
 
 export default function RecipesPage() {
   const { formatCurrency } = useSettings()
-  const { recipes, deleteRecipe } = useRecipes()
+  const { recipes, loading, deleteRecipe } = useRecipes()
   const { toast } = useToast()
   const searchParams = useSearchParams()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -43,13 +44,15 @@ export default function RecipesPage() {
     setDrawerOpen(true)
   }
 
-  const handleDeleteRecipe = (id: string) => {
+  const handleDeleteRecipe = async (id: string) => {
     if (confirm("Are you sure you want to delete this recipe?")) {
-      deleteRecipe(id)
-      toast({
-        title: "Success",
-        description: "Recipe deleted successfully!",
-      })
+      const success = await deleteRecipe(id)
+      if (success) {
+        toast({
+          title: "Success",
+          description: "Recipe deleted successfully!",
+        })
+      }
     }
   }
 
@@ -142,7 +145,19 @@ export default function RecipesPage() {
             <CardTitle>All Recipes ({recipes.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            {recipes.length === 0 ? (
+            {loading ? (
+              <div className="space-y-4">
+                <div className="flex justify-between items-center">
+                  <Skeleton className="h-10 w-72" />
+                  <Skeleton className="h-10 w-20" />
+                </div>
+                <div className="space-y-2">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Skeleton key={i} className="h-12 w-full" />
+                  ))}
+                </div>
+              </div>
+            ) : recipes.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground mb-4">No recipes created yet</p>
                 <Button onClick={handleCreateRecipe}>

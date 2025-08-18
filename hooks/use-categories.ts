@@ -1,8 +1,11 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { supabase, type Category } from "@/lib/supabase"
+import { useAuth } from "@/contexts/auth-context"
+import { useToast } from "@/hooks/use-toast"
 
-interface Category {
+interface CategoryData {
   id: string
   name: string
   description: string
@@ -11,170 +14,166 @@ interface Category {
 }
 
 export function useCategories() {
-  const [ingredientCategories, setIngredientCategories] = useState<Category[]>([])
-  const [recipeCategories, setRecipeCategories] = useState<Category[]>([])
+  const [ingredientCategories, setIngredientCategories] = useState<CategoryData[]>([])
+  const [recipeCategories, setRecipeCategories] = useState<CategoryData[]>([])
+  const [loading, setLoading] = useState(true)
+  const { user } = useAuth()
+  const { toast } = useToast()
+
+  const transformCategory = (dbCategory: Category): CategoryData => ({
+    id: dbCategory.id,
+    name: dbCategory.name,
+    description: dbCategory.description || "",
+    type: dbCategory.type,
+    createdAt: dbCategory.created_at
+  })
+
+  const fetchCategories = async () => {
+    if (!user) {
+      setIngredientCategories([])
+      setRecipeCategories([])
+      setLoading(false)
+      return
+    }
+
+    try {
+      setLoading(true)
+      
+      // Fetch ingredient categories
+      const { data: ingredientData, error: ingredientError } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('type', 'ingredient')
+        .order('created_at', { ascending: true })
+
+      if (ingredientError) {
+        console.error('Error fetching ingredient categories:', ingredientError)
+      } else {
+        setIngredientCategories((ingredientData || []).map(transformCategory))
+      }
+
+      // Fetch recipe categories
+      const { data: recipeData, error: recipeError } = await supabase
+        .from('categories')
+        .select('*')
+        .eq('user_id', user.id)
+        .eq('type', 'recipe')
+        .order('created_at', { ascending: true })
+
+      if (recipeError) {
+        console.error('Error fetching recipe categories:', recipeError)
+      } else {
+        setRecipeCategories((recipeData || []).map(transformCategory))
+      }
+
+      // If no categories exist, create default ones
+      if ((!ingredientData || ingredientData.length === 0) && (!recipeData || recipeData.length === 0)) {
+        await createDefaultCategories()
+      }
+
+    } catch (error) {
+      console.error('Error fetching categories:', error)
+      toast({
+        title: "Error",
+        description: "Failed to load categories. Please refresh the page.",
+        variant: "destructive"
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const createDefaultCategories = async () => {
+    if (!user) return
+
+    const defaultIngredientCategories = [
+      { name: "Beverages", description: "Coffee, tea, and other beverage ingredients", type: "ingredient" as const },
+      { name: "Dairy", description: "Milk, cream, cheese, and dairy products", type: "ingredient" as const },
+      { name: "Sweeteners", description: "Sugar, honey, syrups, and sweetening agents", type: "ingredient" as const },
+      { name: "Flavorings", description: "Vanilla, chocolate, and flavor extracts", type: "ingredient" as const },
+      { name: "Baking", description: "Flour, baking powder, and baking ingredients", type: "ingredient" as const },
+      { name: "Packaging", description: "Cups, lids, and packaging materials", type: "ingredient" as const },
+    ]
+
+    const defaultRecipeCategories = [
+      { name: "Hot Beverages", description: "Coffee, tea, and hot drinks", type: "recipe" as const },
+      { name: "Cold Beverages", description: "Iced drinks, smoothies, and cold beverages", type: "recipe" as const },
+      { name: "Pastries", description: "Baked goods and pastries", type: "recipe" as const },
+      { name: "Desserts", description: "Sweet treats and desserts", type: "recipe" as const },
+    ]
+
+    try {
+      // Insert default ingredient categories
+      const { data: ingredientCategoriesData, error: ingredientError } = await supabase
+        .from('categories')
+        .insert(defaultIngredientCategories.map(cat => ({ ...cat, user_id: user.id })))
+        .select()
+
+      if (!ingredientError && ingredientCategoriesData) {
+        setIngredientCategories(ingredientCategoriesData.map(transformCategory))
+      }
+
+      // Insert default recipe categories
+      const { data: recipeCategoriesData, error: recipeError } = await supabase
+        .from('categories')
+        .insert(defaultRecipeCategories.map(cat => ({ ...cat, user_id: user.id })))
+        .select()
+
+      if (!recipeError && recipeCategoriesData) {
+        setRecipeCategories(recipeCategoriesData.map(transformCategory))
+      }
+
+    } catch (error) {
+      console.error('Error creating default categories:', error)
+    }
+  }
 
   useEffect(() => {
-    const savedIngredientCategories = localStorage.getItem("racikresep-ingredient-categories")
-    const savedRecipeCategories = localStorage.getItem("racikresep-recipe-categories")
+    fetchCategories()
+  }, [user])
 
-    if (savedIngredientCategories) {
-      try {
-        setIngredientCategories(JSON.parse(savedIngredientCategories))
-      } catch (error) {
-        console.error("Failed to parse ingredient categories:", error)
-        setIngredientCategories(getDefaultIngredientCategories())
+  const addCategory = async (categoryData: Omit<CategoryData, "id" | "createdAt">) => {
+    if (!user) return false
+
+    try {
+      const { data, error } = await supabase
+        .from('categories')
+        .insert({
+          ...categoryData,
+          user_id: user.id
+        })
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Error adding category:', error)
+        toast({
+          title: "Error",
+          description: "Failed to add category. Please try again.",
+          variant: "destructive"
+        })
+        return false
       }
-    } else {
-      setIngredientCategories(getDefaultIngredientCategories())
-    }
 
-    if (savedRecipeCategories) {
-      try {
-        setRecipeCategories(JSON.parse(savedRecipeCategories))
-      } catch (error) {
-        console.error("Failed to parse recipe categories:", error)
-        setRecipeCategories(getDefaultRecipeCategories())
+      const newCategory = transformCategory(data)
+      if (categoryData.type === 'ingredient') {
+        setIngredientCategories(prev => [...prev, newCategory])
+      } else {
+        setRecipeCategories(prev => [...prev, newCategory])
       }
-    } else {
-      setRecipeCategories(getDefaultRecipeCategories())
+      return true
+    } catch (error) {
+      console.error('Error adding category:', error)
+      return false
     }
-  }, [])
-
-  const getDefaultIngredientCategories = (): Category[] => [
-    {
-      id: "1",
-      name: "Beverages",
-      description: "Coffee, tea, and other beverage ingredients",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "2",
-      name: "Dairy",
-      description: "Milk, cream, cheese, and dairy products",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "3",
-      name: "Sweeteners",
-      description: "Sugar, honey, syrups, and sweetening agents",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "4",
-      name: "Flavorings",
-      description: "Vanilla, chocolate, and flavor extracts",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "5",
-      name: "Baking",
-      description: "Flour, baking powder, and baking ingredients",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "6",
-      name: "Proteins",
-      description: "Meat, fish, eggs, and protein sources",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "7",
-      name: "Vegetables",
-      description: "Fresh and processed vegetables",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "8",
-      name: "Fruits",
-      description: "Fresh and processed fruits",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "9",
-      name: "Spices & Herbs",
-      description: "Seasonings, spices, and herbs",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "10",
-      name: "Oils & Fats",
-      description: "Cooking oils, butter, and fats",
-      type: "ingredient",
-      createdAt: new Date().toISOString(),
-    },
-  ]
-
-  const getDefaultRecipeCategories = (): Category[] => [
-    {
-      id: "1",
-      name: "Hot Beverages",
-      description: "Coffee, tea, and hot drinks",
-      type: "recipe",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "2",
-      name: "Cold Beverages",
-      description: "Iced drinks, smoothies, and cold beverages",
-      type: "recipe",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "3",
-      name: "Appetizers",
-      description: "Starters and small plates",
-      type: "recipe",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "4",
-      name: "Main Courses",
-      description: "Primary dishes and entrees",
-      type: "recipe",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "5",
-      name: "Desserts",
-      description: "Sweet treats and desserts",
-      type: "recipe",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "6",
-      name: "Pastries",
-      description: "Baked goods and pastries",
-      type: "recipe",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "7",
-      name: "Salads",
-      description: "Fresh salads and healthy options",
-      type: "recipe",
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: "8",
-      name: "Sandwiches",
-      description: "Sandwiches, wraps, and handheld items",
-      type: "recipe",
-      createdAt: new Date().toISOString(),
-    },
-  ]
+  }
 
   return {
     ingredientCategories,
     recipeCategories,
+    loading,
+    addCategory,
+    refreshCategories: fetchCategories
   }
 }

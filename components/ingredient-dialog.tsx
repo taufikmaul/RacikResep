@@ -14,19 +14,10 @@ import { useCategories } from "@/hooks/use-categories"
 import { useToast } from "@/hooks/use-toast"
 import { AlertCircle, Plus } from "lucide-react"
 
-interface Ingredient {
-  id: string
-  name: string
-  category: string
-  purchasePrice: number
-  netWeight: number
-  purchaseUnit: string
-  usageUnit: string
-}
 
 interface IngredientDialogProps {
-  ingredient?: Ingredient
-  onSave: (ingredient: Omit<Ingredient, "id">) => void
+  ingredient?: any
+  onSave: (ingredient: any) => Promise<void>
   trigger?: React.ReactNode
 }
 
@@ -34,19 +25,19 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
   const [open, setOpen] = useState(false)
   const [formData, setFormData] = useState({
     name: ingredient?.name || "",
-    category: ingredient?.category || "",
-    purchasePrice: ingredient?.purchasePrice || 0,
-    netWeight: ingredient?.netWeight || 0,
-    purchaseUnit: ingredient?.purchaseUnit || "",
-    usageUnit: ingredient?.usageUnit || "",
+    category_id: ingredient?.category_id || "",
+    purchase_price: ingredient?.purchase_price || 0,
+    net_weight: ingredient?.net_weight || 0,
+    purchase_unit: ingredient?.purchase_unit || "",
+    usage_unit: ingredient?.usage_unit || "",
   })
   const [errors, setErrors] = useState<{
     name?: string
-    category?: string
-    purchasePrice?: string
-    netWeight?: string
-    purchaseUnit?: string
-    usageUnit?: string
+    category_id?: string
+    purchase_price?: string
+    net_weight?: string
+    purchase_unit?: string
+    usage_unit?: string
     general?: string
   }>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -64,28 +55,28 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
       newErrors.name = "Ingredient name must be at least 2 characters"
     }
 
-    if (!formData.category) {
-      newErrors.category = "Please select a category"
+    if (!formData.category_id) {
+      newErrors.category_id = "Please select a category"
     }
 
-    if (formData.purchasePrice <= 0) {
-      newErrors.purchasePrice = "Purchase price must be greater than 0"
-    } else if (formData.purchasePrice > 999999) {
-      newErrors.purchasePrice = "Purchase price is too high"
+    if (formData.purchase_price <= 0) {
+      newErrors.purchase_price = "Purchase price must be greater than 0"
+    } else if (formData.purchase_price > 999999) {
+      newErrors.purchase_price = "Purchase price is too high"
     }
 
-    if (formData.netWeight <= 0) {
-      newErrors.netWeight = "Net weight must be greater than 0"
-    } else if (formData.netWeight > 999999) {
-      newErrors.netWeight = "Net weight is too high"
+    if (formData.net_weight <= 0) {
+      newErrors.net_weight = "Net weight must be greater than 0"
+    } else if (formData.net_weight > 999999) {
+      newErrors.net_weight = "Net weight is too high"
     }
 
-    if (!formData.purchaseUnit) {
-      newErrors.purchaseUnit = "Please select a purchase unit"
+    if (!formData.purchase_unit) {
+      newErrors.purchase_unit = "Please select a purchase unit"
     }
 
-    if (!formData.usageUnit) {
-      newErrors.usageUnit = "Please select a usage unit"
+    if (!formData.usage_unit) {
+      newErrors.usage_unit = "Please select a usage unit"
     }
 
     setErrors(newErrors)
@@ -102,29 +93,20 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
     }
 
     try {
-      onSave(formData)
-      toast({
-        title: "Success!",
-        description: `${ingredient ? "Updated" : "Added"} ingredient "${formData.name}" successfully.`,
-      })
+      await onSave(formData)
       setOpen(false)
       if (!ingredient) {
         setFormData({
           name: "",
-          category: "",
-          purchasePrice: 0,
-          netWeight: 0,
-          purchaseUnit: "",
-          usageUnit: "",
+          category_id: "",
+          purchase_price: 0,
+          net_weight: 0,
+          purchase_unit: "",
+          usage_unit: "",
         })
       }
       setErrors({})
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to save ingredient. Please try again.",
-      })
       setErrors({ general: "Failed to save ingredient. Please try again." })
     } finally {
       setIsSubmitting(false)
@@ -186,85 +168,85 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="category" className={errors.category ? "text-destructive" : ""}>
+              <Label htmlFor="category" className={errors.category_id ? "text-destructive" : ""}>
                 Category *
               </Label>
               <Select
-                value={formData.category}
+                value={formData.category_id}
                 onValueChange={(value) => {
-                  setFormData({ ...formData, category: value })
-                  clearFieldError("category")
+                  setFormData({ ...formData, category_id: value })
+                  clearFieldError("category_id")
                 }}
               >
-                <SelectTrigger className={errors.category ? "border-destructive focus-visible:ring-destructive" : ""}>
+                <SelectTrigger className={errors.category_id ? "border-destructive focus-visible:ring-destructive" : ""}>
                   <SelectValue placeholder="Select category" />
                 </SelectTrigger>
                 <SelectContent>
                   {ingredientCategories.map((category) => (
-                    <SelectItem key={category.id} value={category.name}>
+                    <SelectItem key={category.id} value={category.id}>
                       {category.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-              {errors.category && <p className="text-sm text-destructive">{errors.category}</p>}
+              {errors.category_id && <p className="text-sm text-destructive">{errors.category_id}</p>}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="purchasePrice" className={errors.purchasePrice ? "text-destructive" : ""}>
+              <Label htmlFor="purchase_price" className={errors.purchase_price ? "text-destructive" : ""}>
                 Purchase Price ({appSettings.currency}) *
               </Label>
               <Input
-                id="purchasePrice"
+                id="purchase_price"
                 type="number"
                 step="0.01"
                 min="0"
-                value={formData.purchasePrice}
+                value={formData.purchase_price}
                 onChange={(e) => {
-                  setFormData({ ...formData, purchasePrice: Number.parseFloat(e.target.value) || 0 })
-                  clearFieldError("purchasePrice")
+                  setFormData({ ...formData, purchase_price: Number.parseFloat(e.target.value) || 0 })
+                  clearFieldError("purchase_price")
                 }}
                 placeholder="0.00"
-                className={errors.purchasePrice ? "border-destructive focus-visible:ring-destructive" : ""}
+                className={errors.purchase_price ? "border-destructive focus-visible:ring-destructive" : ""}
                 required
               />
-              {errors.purchasePrice && <p className="text-sm text-destructive">{errors.purchasePrice}</p>}
+              {errors.purchase_price && <p className="text-sm text-destructive">{errors.purchase_price}</p>}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="netWeight" className={errors.netWeight ? "text-destructive" : ""}>
+              <Label htmlFor="net_weight" className={errors.net_weight ? "text-destructive" : ""}>
                 Net Weight/Volume *
               </Label>
               <Input
-                id="netWeight"
+                id="net_weight"
                 type="number"
                 step="0.01"
                 min="0"
-                value={formData.netWeight}
+                value={formData.net_weight}
                 onChange={(e) => {
-                  setFormData({ ...formData, netWeight: Number.parseFloat(e.target.value) || 0 })
-                  clearFieldError("netWeight")
+                  setFormData({ ...formData, net_weight: Number.parseFloat(e.target.value) || 0 })
+                  clearFieldError("net_weight")
                 }}
                 placeholder="0.00"
-                className={errors.netWeight ? "border-destructive focus-visible:ring-destructive" : ""}
+                className={errors.net_weight ? "border-destructive focus-visible:ring-destructive" : ""}
                 required
               />
-              {errors.netWeight && <p className="text-sm text-destructive">{errors.netWeight}</p>}
+              {errors.net_weight && <p className="text-sm text-destructive">{errors.net_weight}</p>}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="purchaseUnit" className={errors.purchaseUnit ? "text-destructive" : ""}>
+              <Label htmlFor="purchase_unit" className={errors.purchase_unit ? "text-destructive" : ""}>
                 Purchase Unit *
               </Label>
               <Select
-                value={formData.purchaseUnit}
+                value={formData.purchase_unit}
                 onValueChange={(value) => {
-                  setFormData({ ...formData, purchaseUnit: value })
-                  clearFieldError("purchaseUnit")
+                  setFormData({ ...formData, purchase_unit: value })
+                  clearFieldError("purchase_unit")
                 }}
               >
                 <SelectTrigger
-                  className={errors.purchaseUnit ? "border-destructive focus-visible:ring-destructive" : ""}
+                  className={errors.purchase_unit ? "border-destructive focus-visible:ring-destructive" : ""}
                 >
                   <SelectValue placeholder="Select purchase unit" />
                 </SelectTrigger>
@@ -276,21 +258,21 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
                   ))}
                 </SelectContent>
               </Select>
-              {errors.purchaseUnit && <p className="text-sm text-destructive">{errors.purchaseUnit}</p>}
+              {errors.purchase_unit && <p className="text-sm text-destructive">{errors.purchase_unit}</p>}
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="usageUnit" className={errors.usageUnit ? "text-destructive" : ""}>
+              <Label htmlFor="usage_unit" className={errors.usage_unit ? "text-destructive" : ""}>
                 Usage Unit *
               </Label>
               <Select
-                value={formData.usageUnit}
+                value={formData.usage_unit}
                 onValueChange={(value) => {
-                  setFormData({ ...formData, usageUnit: value })
-                  clearFieldError("usageUnit")
+                  setFormData({ ...formData, usage_unit: value })
+                  clearFieldError("usage_unit")
                 }}
               >
-                <SelectTrigger className={errors.usageUnit ? "border-destructive focus-visible:ring-destructive" : ""}>
+                <SelectTrigger className={errors.usage_unit ? "border-destructive focus-visible:ring-destructive" : ""}>
                   <SelectValue placeholder="Select usage unit" />
                 </SelectTrigger>
                 <SelectContent>
@@ -301,7 +283,7 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
                   ))}
                 </SelectContent>
               </Select>
-              {errors.usageUnit && <p className="text-sm text-destructive">{errors.usageUnit}</p>}
+              {errors.usage_unit && <p className="text-sm text-destructive">{errors.usage_unit}</p>}
             </div>
           </div>
 

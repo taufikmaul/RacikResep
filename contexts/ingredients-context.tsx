@@ -1,131 +1,192 @@
 "use client"
 
-import { createContext, useContext, useState, type ReactNode } from "react"
-
-interface Ingredient {
-  id: string
-  name: string
-  category: string
-  purchasePrice: number
-  netWeight: number
-  purchaseUnit: string
-  usageUnit: string
-}
+import { createContext, useContext, useState, useEffect, type ReactNode } from "react"
+import { supabase, type Ingredient } from "@/lib/supabase"
+import { useAuth } from "@/contexts/auth-context"
+import { useToast } from "@/hooks/use-toast"
 
 interface IngredientsContextType {
   ingredients: Ingredient[]
-  addIngredient: (ingredient: Omit<Ingredient, "id">) => void
-  updateIngredient: (id: string, ingredient: Omit<Ingredient, "id">) => void
-  deleteIngredient: (id: string) => void
+  loading: boolean
+  addIngredient: (ingredient: Omit<Ingredient, "id" | "user_id" | "created_at">) => Promise<boolean>
+  updateIngredient: (id: string, ingredient: Omit<Ingredient, "id" | "user_id" | "created_at">) => Promise<boolean>
+  deleteIngredient: (id: string) => Promise<boolean>
   getIngredientById: (id: string) => Ingredient | undefined
+  refreshIngredients: () => Promise<void>
 }
 
 const IngredientsContext = createContext<IngredientsContextType | undefined>(undefined)
 
 export function IngredientsProvider({ children }: { children: ReactNode }) {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([
-    {
-      id: "1",
-      name: "Coffee Beans",
-      category: "Beverages",
-      purchasePrice: 25.0,
-      netWeight: 1,
-      purchaseUnit: "kg",
-      usageUnit: "gram",
-    },
-    {
-      id: "2",
-      name: "Whole Milk",
-      category: "Dairy",
-      purchasePrice: 4.5,
-      netWeight: 1,
-      purchaseUnit: "L",
-      usageUnit: "ml",
-    },
-    {
-      id: "3",
-      name: "Sugar",
-      category: "Sweeteners",
-      purchasePrice: 2.0,
-      netWeight: 1,
-      purchaseUnit: "kg",
-      usageUnit: "gram",
-    },
-    {
-      id: "4",
-      name: "Vanilla Extract",
-      category: "Flavorings",
-      purchasePrice: 12.0,
-      netWeight: 0.1,
-      purchaseUnit: "L",
-      usageUnit: "ml",
-    },
-    {
-      id: "5",
-      name: "Cocoa Powder",
-      category: "Baking",
-      purchasePrice: 8.5,
-      netWeight: 0.5,
-      purchaseUnit: "kg",
-      usageUnit: "gram",
-    },
-    {
-      id: "6",
-      name: "Heavy Cream",
-      category: "Dairy",
-      purchasePrice: 6.0,
-      netWeight: 1,
-      purchaseUnit: "L",
-      usageUnit: "ml",
-    },
-    {
-      id: "7",
-      name: "Paper Cup",
-      category: "Packaging",
-      purchasePrice: 15.0,
-      netWeight: 100,
-      purchaseUnit: "pcs",
-      usageUnit: "pcs",
-    },
-    {
-      id: "8",
-      name: "Plastic Lid",
-      category: "Packaging",
-      purchasePrice: 8.0,
-      netWeight: 100,
-      purchaseUnit: "pcs",
-      usageUnit: "pcs",
-    },
-  ])
+  const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [loading, setLoading] = useState(true)
+  const { user } = useAuth()
+  const { toast } = useToast()
 
-  const addIngredient = (ingredientData: Omit<Ingredient, "id">) => {
-    const newIngredient: Ingredient = {
-      ...ingredientData,
-      id: Date.now().toString(),
+  const fetchIngredients = async () => {
+    if (!user) {
+      setIngredients([])
+      setLoading(false)
+      return
     }
-    setIngredients((prev) => [...prev, newIngredient])
+
+    try {
+      setLoading(true)
+      const { data, error } = await supabase
+        .from('ingredients')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false })
+
+      if (error) {
+        console.error('Error fetching ingredients:', error)
+        toast({
+          title: "Error",
+          description: "Failed to load ingredients. Please refresh the page.",
+          variant: "destructive"
+        })
+        return
+      }
+
+      setIngredients(data || [])
+    } catch (error) {
+      console.error('Error fetching ingredients:', error)
+      toast({
+        title: "Error",
+        description: "Failed to load ingredients. Please refresh the page.",
+        variant: "destructive"
+      })
+    } finally {
+      setLoading(false)
+    }
   }
 
-  const updateIngredient = (id: string, ingredientData: Omit<Ingredient, "id">) => {
-    setIngredients((prev) => prev.map((ing) => (ing.id === id ? { ...ingredientData, id } : ing)))
+  useEffect(() => {
+    fetchIngredients()
+  }, [user])
+
+  const addIngredient = async (ingredientData: Omit<Ingredient, "id" | "user_id" | "created_at">): Promise<boolean> => {
+    if (!user) return false
+
+    try {
+      const { data, error } = await supabase
+        .from('ingredients')
+        .insert({
+          ...ingredientData,
+          user_id: user.id
+        })
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Error adding ingredient:', error)
+        toast({
+          title: "Error",
+          description: "Failed to add ingredient. Please try again.",
+          variant: "destructive"
+        })
+        return false
+      }
+
+      setIngredients(prev => [data, ...prev])
+      return true
+    } catch (error) {
+      console.error('Error adding ingredient:', error)
+      toast({
+        title: "Error",
+        description: "Failed to add ingredient. Please try again.",
+        variant: "destructive"
+      })
+      return false
+    }
   }
 
-  const deleteIngredient = (id: string) => {
-    setIngredients((prev) => prev.filter((ing) => ing.id !== id))
+  const updateIngredient = async (id: string, ingredientData: Omit<Ingredient, "id" | "user_id" | "created_at">): Promise<boolean> => {
+    if (!user) return false
+
+    try {
+      const { data, error } = await supabase
+        .from('ingredients')
+        .update(ingredientData)
+        .eq('id', id)
+        .eq('user_id', user.id)
+        .select()
+        .single()
+
+      if (error) {
+        console.error('Error updating ingredient:', error)
+        toast({
+          title: "Error",
+          description: "Failed to update ingredient. Please try again.",
+          variant: "destructive"
+        })
+        return false
+      }
+
+      setIngredients(prev => prev.map(ing => ing.id === id ? data : ing))
+      return true
+    } catch (error) {
+      console.error('Error updating ingredient:', error)
+      toast({
+        title: "Error",
+        description: "Failed to update ingredient. Please try again.",
+        variant: "destructive"
+      })
+      return false
+    }
+  }
+
+  const deleteIngredient = async (id: string): Promise<boolean> => {
+    if (!user) return false
+
+    try {
+      const { error } = await supabase
+        .from('ingredients')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', user.id)
+
+      if (error) {
+        console.error('Error deleting ingredient:', error)
+        toast({
+          title: "Error",
+          description: "Failed to delete ingredient. Please try again.",
+          variant: "destructive"
+        })
+        return false
+      }
+
+      setIngredients(prev => prev.filter(ing => ing.id !== id))
+      return true
+    } catch (error) {
+      console.error('Error deleting ingredient:', error)
+      toast({
+        title: "Error",
+        description: "Failed to delete ingredient. Please try again.",
+        variant: "destructive"
+      })
+      return false
+    }
   }
 
   const getIngredientById = (id: string) => {
-    return ingredients.find((ing) => ing.id === id)
+    return ingredients.find(ing => ing.id === id)
+  }
+
+  const refreshIngredients = async () => {
+    await fetchIngredients()
   }
 
   return (
     <IngredientsContext.Provider
       value={{
         ingredients,
+        loading,
         addIngredient,
         updateIngredient,
         deleteIngredient,
         getIngredientById,
+        refreshIngredients
       }}
     >
       {children}

@@ -7,6 +7,8 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { AuthGuard } from "@/components/auth-guard"
+import { useAuth } from "@/contexts/auth-context"
 import { useSettings } from "@/contexts/settings-context"
 import {
   LayoutDashboard,
@@ -124,6 +126,7 @@ export function MainLayout({ children }: MainLayoutProps) {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [expandedItems, setExpandedItems] = useState<string[]>([])
   const { restaurantInfo } = useSettings()
+  const { signOut } = useAuth()
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed)
@@ -156,7 +159,11 @@ export function MainLayout({ children }: MainLayoutProps) {
     return pathname === subItem.href || pathname.startsWith(basePath)
   }
 
+  const handleLogout = async () => {
+    await signOut()
+  }
   return (
+    <AuthGuard>
     <div className="flex h-screen bg-background">
       {/* Sidebar */}
       <div
@@ -256,8 +263,8 @@ export function MainLayout({ children }: MainLayoutProps) {
                           >
                             <subItem.icon className="h-4 w-4" />
                             {subItem.name}
-                          </Button>
                         </Link>
+                onClick={handleLogout}
                       )
                     })}
                   </div>
@@ -274,7 +281,6 @@ export function MainLayout({ children }: MainLayoutProps) {
               variant="ghost"
               className={cn(
                 "w-full gap-3 text-muted-foreground hover:text-foreground transition-all",
-                isCollapsed ? "justify-center px-2" : "justify-start",
               )}
             >
               <LogOut className="h-5 w-5 flex-shrink-0" />
@@ -283,6 +289,7 @@ export function MainLayout({ children }: MainLayoutProps) {
           </Link>
         </div>
       </div>
+    </AuthGuard>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">
