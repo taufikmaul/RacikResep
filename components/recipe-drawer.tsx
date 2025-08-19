@@ -340,46 +340,19 @@ export function RecipeDrawer({ open, onOpenChange, recipe, mode }: RecipeDrawerP
                 </div>
               </CardContent>
             </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Cost Summary</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span>Main Ingredients:</span>
-                    <span>{formatCurrency(ingredientsCost)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Recipe Ingredients:</span>
-                    <span>{formatCurrency(subRecipesCost)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Labor:</span>
-                    <span>{formatCurrency(laborCost.amount)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Operational:</span>
-                    <span>{formatCurrency(operationalCost.amount)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Packaging:</span>
-                    <span>{formatCurrency(packagingCost.amount + packagingIngredientsCost)}</span>
-                  </div>
-                  <hr />
-                  <div className="flex justify-between font-bold text-lg">
-                    <span>Total COGS:</span>
-                    <span className="text-primary">{formatCurrency(totalCogs)}</span>
-                  </div>
-                  <div className="flex justify-between text-sm text-muted-foreground">
-                    <span>Cost per {yieldUnit}:</span>
-                    <span>{formatCurrency(totalCogs / totalYield)}</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
+
+          <RecipeIngredientSelector
+            ingredients={ingredients}
+            recipeIngredients={recipeIngredients}
+            subRecipeIngredients={subRecipeIngredients}
+            onAddIngredient={handleAddIngredient}
+            onRemoveIngredient={handleRemoveIngredient}
+            onUpdateIngredient={handleUpdateIngredient}
+            onAddSubRecipe={handleAddSubRecipe}
+            onRemoveSubRecipe={handleRemoveSubRecipe}
+            onUpdateSubRecipe={handleUpdateSubRecipe}
+          />
 
           <Card className="mb-6">
             <CardHeader>
@@ -449,17 +422,44 @@ export function RecipeDrawer({ open, onOpenChange, recipe, mode }: RecipeDrawerP
             </CardContent>
           </Card>
 
-          <RecipeIngredientSelector
-            ingredients={ingredients}
-            recipeIngredients={recipeIngredients}
-            subRecipeIngredients={subRecipeIngredients}
-            onAddIngredient={handleAddIngredient}
-            onRemoveIngredient={handleRemoveIngredient}
-            onUpdateIngredient={handleUpdateIngredient}
-            onAddSubRecipe={handleAddSubRecipe}
-            onRemoveSubRecipe={handleRemoveSubRecipe}
-            onUpdateSubRecipe={handleUpdateSubRecipe}
-          />
+          <Card>
+            <CardHeader>
+              <CardTitle>Cost Summary</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between">
+                  <span>Main Ingredients:</span>
+                  <span>{formatCurrency(ingredientsCost)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Recipe Ingredients:</span>
+                  <span>{formatCurrency(subRecipesCost)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Labor:</span>
+                  <span>{formatCurrency(laborCost.amount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Operational:</span>
+                  <span>{formatCurrency(operationalCost.amount)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Packaging:</span>
+                  <span>{formatCurrency(packagingCost.amount + packagingIngredientsCost)}</span>
+                </div>
+                <hr />
+                <div className="flex justify-between font-bold text-lg">
+                  <span>Total COGS:</span>
+                  <span className="text-primary">{formatCurrency(totalCogs)}</span>
+                </div>
+                <div className="flex justify-between text-sm text-muted-foreground">
+                  <span>Cost per {yieldUnit}:</span>
+                  <span>{formatCurrency(totalCogs / totalYield)}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <DrawerFooter>

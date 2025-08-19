@@ -12,3 +12,4 @@ node_modules
 .pnpm-workspace-state.json
 .gitignore
 test-results
+.next

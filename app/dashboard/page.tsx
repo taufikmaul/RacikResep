@@ -27,20 +27,13 @@ import { formatDistanceToNow } from "date-fns"
 import { useSettings } from "@/contexts/settings-context"
 import { useIngredients } from "@/contexts/ingredients-context"
 import { useRecipes } from "@/contexts/recipes-context"
-import { Skeleton } from "@/components/ui/skeleton"
+import { ACTIVITY_COLORS, CHART_CONFIG } from "@/lib/constants"
 
-export default function DashboardPage() {
+  export default function DashboardPage() {
   const [showActivityLog, setShowActivityLog] = useState(false)
   const { formatCurrency } = useSettings()
-<<<<<<< HEAD
   const { ingredients, loading: loadingIngredients } = useIngredients()
   const { recipes, loading: loadingRecipes } = useRecipes()
-=======
-  const { ingredients, loading: ingredientsLoading } = useIngredients()
-  const { recipes, loading: recipesLoading } = useRecipes()
-
-  const isLoading = ingredientsLoading || recipesLoading
->>>>>>> refs/remotes/origin/main
 
   const stats = {
     ingredients: ingredients.length,
@@ -122,21 +115,12 @@ export default function DashboardPage() {
       : 0
 
   const getActivityColor = (type: string) => {
-    switch (type) {
-      case "ingredient":
-        return "bg-blue-100 text-blue-800"
-      case "recipe":
-        return "bg-green-100 text-green-800"
-      case "pricing":
-        return "bg-purple-100 text-purple-800"
-      case "category":
-        return "bg-orange-100 text-orange-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
+    return ACTIVITY_COLORS[type] || ACTIVITY_COLORS.default
   }
 
   const isLoading = loadingIngredients || loadingRecipes
+
+  
 
   return (
     <MainLayout>
@@ -259,10 +243,7 @@ export default function DashboardPage() {
                 <Skeleton className="h-[200px] w-full" />
               ) : recipeCostData.length > 0 ? (
                 <ChartContainer
-                  config={{
-                    cogs: { label: "COGS", color: "hsl(var(--chart-1))" },
-                    estimated_price: { label: "Est. Price", color: "hsl(var(--chart-2))" },
-                  }}
+                  config={CHART_CONFIG}
                   className="h-[200px]"
                 >
                   <ResponsiveContainer width="100%" height="100%">
@@ -300,11 +281,7 @@ export default function DashboardPage() {
                 <Skeleton className="h-[200px] w-full" />
               ) : (
                 <ChartContainer
-                  config={{
-                    ingredients: { label: "Ingredients", color: "hsl(220, 70%, 60%)" },
-                    recipes: { label: "Recipes", color: "hsl(142, 70%, 60%)" },
-                    profit: { label: "Profit", color: "hsl(280, 70%, 60%)" },
-                  }}
+                  config={CHART_CONFIG}
                   className="h-[200px]"
                 >
                   <ResponsiveContainer width="100%" height="100%">

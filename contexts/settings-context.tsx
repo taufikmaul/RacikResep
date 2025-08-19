@@ -66,32 +66,8 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(false)
 
   useEffect(() => {
-<<<<<<< HEAD
     // Apply default theme on first mount
     applyTheme(appSettings.theme)
-=======
-    // Keep settings in localStorage as they are user preferences, not core business data
-    const savedRestaurantInfo = localStorage.getItem("racikresep-restaurant-info")
-    const savedAppSettings = localStorage.getItem("racikresep-app-settings")
-
-    if (savedRestaurantInfo) {
-      try {
-        setRestaurantInfo(JSON.parse(savedRestaurantInfo))
-      } catch (error) {
-        console.error("Failed to parse restaurant info from localStorage:", error)
-      }
-    }
-
-    if (savedAppSettings) {
-      try {
-        const parsedSettings = JSON.parse(savedAppSettings)
-        setAppSettings(parsedSettings)
-        applyTheme(parsedSettings.theme)
-      } catch (error) {
-        console.error("Failed to parse app settings from localStorage:", error)
-      }
-    }
->>>>>>> refs/remotes/origin/main
   }, [])
 
   useEffect(() => {
