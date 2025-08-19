@@ -13,7 +13,6 @@ import { useSettings } from "@/contexts/settings-context"
 import { useRecipes } from "@/contexts/recipes-context"
 import { useToast } from "@/hooks/use-toast"
 import { Plus, Pencil, Trash2, CheckCircle } from "lucide-react"
-import { Skeleton } from "@/components/ui/skeleton"
 
 export default function RecipesPage() {
   const { formatCurrency } = useSettings()

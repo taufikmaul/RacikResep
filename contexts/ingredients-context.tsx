@@ -67,46 +67,31 @@ export function IngredientsProvider({ children }: { children: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id])
 
-  const findCategoryId = async (categoryName: string) => {
-    if (!user) return null
-    const { data, error } = await supabase
-      .from("categories")
-      .select("id")
-      .eq("name", categoryName)
-      .eq("type", "ingredient")
-      .eq("user_id", user.id)
-      .maybeSingle()
-    if (error || !data) return null
-    return data.id as string
-  }
-
-  const addIngredient = async (ingredientData: Omit<Ingredient, "id">) => {
+  const addIngredient = async (ingredientData: Omit<Ingredient, "id" | "category">) => {
     if (!user) return
-    const categoryId = await findCategoryId(ingredientData.category)
     const payload = {
       user_id: user.id,
       name: ingredientData.name,
-      category_id: categoryId,
-      purchase_price: ingredientData.purchasePrice,
-      net_weight: ingredientData.netWeight,
-      purchase_unit: ingredientData.purchaseUnit,
-      usage_unit: ingredientData.usageUnit,
+      category_id: ingredientData.category_id,
+      purchase_price: ingredientData.purchase_price,
+      net_weight: ingredientData.net_weight,
+      purchase_unit: ingredientData.purchase_unit,
+      usage_unit: ingredientData.usage_unit,
     }
     const { error } = await supabase.from("ingredients").insert(payload)
     if (error) throw error
     await refresh()
   }
 
-  const updateIngredient = async (id: string, ingredientData: Omit<Ingredient, "id">) => {
+  const updateIngredient = async (id: string, ingredientData: Omit<Ingredient, "id" | "category">) => {
     if (!user) return
-    const categoryId = await findCategoryId(ingredientData.category)
     const payload = {
       name: ingredientData.name,
-      category_id: categoryId,
-      purchase_price: ingredientData.purchasePrice,
-      net_weight: ingredientData.netWeight,
-      purchase_unit: ingredientData.purchaseUnit,
-      usage_unit: ingredientData.usageUnit,
+      category_id: ingredientData.category_id,
+      purchase_price: ingredientData.purchase_price,
+      net_weight: ingredientData.net_weight,
+      purchase_unit: ingredientData.purchase_unit,
+      usage_unit: ingredientData.usage_unit,
     }
     const { error } = await supabase.from("ingredients").update(payload).eq("id", id).eq("user_id", user.id)
     if (error) throw error

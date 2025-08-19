@@ -17,22 +17,9 @@ import { useSettings } from "@/contexts/settings-context"
 import { useRecipes } from "@/contexts/recipes-context"
 import { Badge } from "@/components/ui/badge"
 import { Slider } from "@/components/ui/slider"
+import { PROFIT_MARGIN_LEVELS } from "@/lib/constants"
 
-interface SavedPricing {
-  id: string
-  recipeName: string
-  recipeCategory: string
-  cogs: number
-  profitMargin: number
-  taxRate: number
-  profitAmount: number
-  taxAmount: number
-  recommendedPrice: number
-  grossProfit: number
-  createdAt: string
-}
-
-export default function PricingPage() {
+  export default function PricingPage() {
   const [selectedRecipeId, setSelectedRecipeId] = useState("")
   const [profitMargin, setProfitMargin] = useState(30)
   const [taxRate, setTaxRate] = useState(10)
@@ -147,74 +134,11 @@ export default function PricingPage() {
   }
 
   const classifyMargin = (margin: number) => {
-    if (margin >= 50) return { label: "Excellent", color: "bg-green-100 text-green-800" }
-    if (margin >= 35) return { label: "Good", color: "bg-emerald-100 text-emerald-800" }
-    if (margin >= 25) return { label: "Fair", color: "bg-yellow-100 text-yellow-800" }
-    if (margin > 0) return { label: "Low", color: "bg-orange-100 text-orange-800" }
-    return { label: "Loss", color: "bg-red-100 text-red-800" }
+    const level = PROFIT_MARGIN_LEVELS.find((l) => margin >= l.threshold)
+    return level || PROFIT_MARGIN_LEVELS[PROFIT_MARGIN_LEVELS.length - 1]
   }
 
-  const pricingColumns = [
-    {
-      key: "recipeName" as keyof SavedPricing,
-      label: "Recipe Name",
-      sortable: true,
-      render: (value: string, item: SavedPricing) => (
-        <div>
-          <span className="font-medium">{value}</span>
-          <div className="text-sm text-muted-foreground">{item.recipeCategory}</div>
-        </div>
-      ),
-    },
-    {
-      key: "cogs" as keyof SavedPricing,
-      label: `COGS (${getCurrencySymbol()})`,
-      sortable: true,
-      render: (value: number) => formatCurrency(value),
-    },
-    {
-      key: "profitMargin" as keyof SavedPricing,
-      label: "Profit Margin",
-      sortable: true,
-      render: (value: number) => `${value}%`,
-    },
-    {
-      key: "recommendedPrice" as keyof SavedPricing,
-      label: `Selling Price (${getCurrencySymbol()})`,
-      sortable: true,
-      render: (value: number) => <span className="font-semibold text-primary">{formatCurrency(value)}</span>,
-    },
-    {
-      key: "createdAt" as keyof SavedPricing,
-      label: "Date Created",
-      sortable: true,
-      render: (value: string) => new Date(value).toLocaleDateString(),
-    },
-    {
-      key: "actions" as keyof SavedPricing,
-      label: "Actions",
-      render: (_: any, item: SavedPricing) => (
-        <div className="flex justify-end gap-2">
-          <PricingDetailDialog
-            pricing={item}
-            trigger={
-              <Button variant="outline" size="sm">
-                <Eye className="h-4 w-4" />
-              </Button>
-            }
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => handleDeletePricing(item.id)}
-            className="text-destructive hover:text-destructive"
-          >
-            <Trash2 className="h-4 w-4" />
-          </Button>
-        </div>
-      ),
-    },
-  ]
+  
 
   return (
     <MainLayout>
