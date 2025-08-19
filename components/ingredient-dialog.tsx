@@ -26,7 +26,7 @@ interface Ingredient {
 
 interface IngredientDialogProps {
   ingredient?: Ingredient
-  onSave: (ingredient: Omit<Ingredient, "id">) => void
+  onSave: (ingredient: Omit<Ingredient, "id">) => Promise<void>
   trigger?: React.ReactNode
 }
 
@@ -102,7 +102,7 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
     }
 
     try {
-      onSave(formData)
+      await onSave(formData)
       toast({
         title: "Success!",
         description: `${ingredient ? "Updated" : "Added"} ingredient "${formData.name}" successfully.`,
@@ -167,141 +167,138 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
               </Alert>
             )}
 
-            <div className="space-y-2">
-              <Label htmlFor="name" className={errors.name ? "text-destructive" : ""}>
-                Ingredient Name *
-              </Label>
-              <Input
-                id="name"
-                value={formData.name}
-                onChange={(e) => {
-                  setFormData({ ...formData, name: e.target.value })
-                  clearFieldError("name")
-                }}
-                placeholder="e.g., Coffee Beans"
-                className={errors.name ? "border-destructive focus-visible:ring-destructive" : ""}
-                required
-              />
-              {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="category" className={errors.category ? "text-destructive" : ""}>
-                Category *
-              </Label>
-              <Select
-                value={formData.category}
-                onValueChange={(value) => {
-                  setFormData({ ...formData, category: value })
-                  clearFieldError("category")
-                }}
-              >
-                <SelectTrigger className={errors.category ? "border-destructive focus-visible:ring-destructive" : ""}>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {ingredientCategories.map((category) => (
-                    <SelectItem key={category.id} value={category.name}>
-                      {category.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.category && <p className="text-sm text-destructive">{errors.category}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="purchasePrice" className={errors.purchasePrice ? "text-destructive" : ""}>
-                Purchase Price ({appSettings.currency}) *
-              </Label>
-              <Input
-                id="purchasePrice"
-                type="number"
-                step="0.01"
-                min="0"
-                value={formData.purchasePrice}
-                onChange={(e) => {
-                  setFormData({ ...formData, purchasePrice: Number.parseFloat(e.target.value) || 0 })
-                  clearFieldError("purchasePrice")
-                }}
-                placeholder="0.00"
-                className={errors.purchasePrice ? "border-destructive focus-visible:ring-destructive" : ""}
-                required
-              />
-              {errors.purchasePrice && <p className="text-sm text-destructive">{errors.purchasePrice}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="netWeight" className={errors.netWeight ? "text-destructive" : ""}>
-                Net Weight/Volume *
-              </Label>
-              <Input
-                id="netWeight"
-                type="number"
-                step="0.01"
-                min="0"
-                value={formData.netWeight}
-                onChange={(e) => {
-                  setFormData({ ...formData, netWeight: Number.parseFloat(e.target.value) || 0 })
-                  clearFieldError("netWeight")
-                }}
-                placeholder="0.00"
-                className={errors.netWeight ? "border-destructive focus-visible:ring-destructive" : ""}
-                required
-              />
-              {errors.netWeight && <p className="text-sm text-destructive">{errors.netWeight}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="purchaseUnit" className={errors.purchaseUnit ? "text-destructive" : ""}>
-                Purchase Unit *
-              </Label>
-              <Select
-                value={formData.purchaseUnit}
-                onValueChange={(value) => {
-                  setFormData({ ...formData, purchaseUnit: value })
-                  clearFieldError("purchaseUnit")
-                }}
-              >
-                <SelectTrigger
-                  className={errors.purchaseUnit ? "border-destructive focus-visible:ring-destructive" : ""}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col gap-3">
+                <Label htmlFor="name" className={errors.name ? "text-destructive" : ""}>
+                  Ingredient Name *
+                </Label>
+                <Input
+                  id="name"
+                  value={formData.name}
+                  onChange={(e) => {
+                    setFormData({ ...formData, name: e.target.value })
+                    clearFieldError("name")
+                  }}
+                  placeholder="e.g., Coffee Beans"
+                  className={errors.name ? "border-destructive focus-visible:ring-destructive" : ""}
+                  required
+                />
+                {errors.name && <p className="text-sm text-destructive">{errors.name}</p>}
+              </div>
+              <div className="flex flex-col gap-3">
+                <Label htmlFor="category" className={errors.category ? "text-destructive" : ""}>
+                  Category *
+                </Label>
+                <Select
+                  value={formData.category}
+                  onValueChange={(value) => {
+                    setFormData({ ...formData, category: value })
+                    clearFieldError("category")
+                  }}
                 >
-                  <SelectValue placeholder="Select purchase unit" />
-                </SelectTrigger>
-                <SelectContent>
-                  {appSettings.purchaseUnits.map((unit) => (
-                    <SelectItem key={unit} value={unit}>
-                      {unit}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.purchaseUnit && <p className="text-sm text-destructive">{errors.purchaseUnit}</p>}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="usageUnit" className={errors.usageUnit ? "text-destructive" : ""}>
-                Usage Unit *
-              </Label>
-              <Select
-                value={formData.usageUnit}
-                onValueChange={(value) => {
-                  setFormData({ ...formData, usageUnit: value })
-                  clearFieldError("usageUnit")
-                }}
-              >
-                <SelectTrigger className={errors.usageUnit ? "border-destructive focus-visible:ring-destructive" : ""}>
-                  <SelectValue placeholder="Select usage unit" />
-                </SelectTrigger>
-                <SelectContent>
-                  {appSettings.usageUnits.map((unit) => (
-                    <SelectItem key={unit} value={unit}>
-                      {unit}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.usageUnit && <p className="text-sm text-destructive">{errors.usageUnit}</p>}
+                  <SelectTrigger className={errors.category ? "border-destructive focus-visible:ring-destructive" : ""}>
+                    <SelectValue placeholder="Select category" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ingredientCategories.map((category) => (
+                      <SelectItem key={category.id} value={category.name}>
+                        {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.category && <p className="text-sm text-destructive">{errors.category}</p>}
+              </div>
+              <div className="flex flex-col gap-3">
+                <Label htmlFor="purchasePrice" className={errors.purchasePrice ? "text-destructive" : ""}>
+                  Purchase Price ({appSettings.currency}) *
+                </Label>
+                <Input
+                  id="purchasePrice"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.purchasePrice}
+                  onChange={(e) => {
+                    setFormData({ ...formData, purchasePrice: Number.parseFloat(e.target.value) || 0 })
+                    clearFieldError("purchasePrice")
+                  }}
+                  placeholder="0.00"
+                  className={errors.purchasePrice ? "border-destructive focus-visible:ring-destructive" : ""}
+                  required
+                />
+                {errors.purchasePrice && <p className="text-sm text-destructive">{errors.purchasePrice}</p>}
+              </div>
+              <div className="flex flex-col gap-3">
+                <Label htmlFor="purchaseUnit" className={errors.purchaseUnit ? "text-destructive" : ""}>
+                  Purchase Unit *
+                </Label>
+                <Select
+                  value={formData.purchaseUnit}
+                  onValueChange={(value) => {
+                    setFormData({ ...formData, purchaseUnit: value })
+                    clearFieldError("purchaseUnit")
+                  }}
+                >
+                  <SelectTrigger
+                    className={errors.purchaseUnit ? "border-destructive focus-visible:ring-destructive" : ""}
+                  >
+                    <SelectValue placeholder="Select purchase unit" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {appSettings.purchaseUnits.map((unit) => (
+                      <SelectItem key={unit} value={unit}>
+                        {unit}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.purchaseUnit && <p className="text-sm text-destructive">{errors.purchaseUnit}</p>}
+              </div>
+              <div className="flex flex-col gap-3">
+                <Label htmlFor="netWeight" className={errors.netWeight ? "text-destructive" : ""}>
+                  Net Weight/Volume *
+                </Label>
+                <Input
+                  id="netWeight"
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  value={formData.netWeight}
+                  onChange={(e) => {
+                    setFormData({ ...formData, netWeight: Number.parseFloat(e.target.value) || 0 })
+                    clearFieldError("netWeight")
+                  }}
+                  placeholder="0.00"
+                  className={errors.netWeight ? "border-destructive focus-visible:ring-destructive" : ""}
+                  required
+                />
+                {errors.netWeight && <p className="text-sm text-destructive">{errors.netWeight}</p>}
+              </div>
+              <div className="flex flex-col gap-3">
+                <Label htmlFor="usageUnit" className={errors.usageUnit ? "text-destructive" : ""}>
+                  Usage Unit *
+                </Label>
+                <Select
+                  value={formData.usageUnit}
+                  onValueChange={(value) => {
+                    setFormData({ ...formData, usageUnit: value })
+                    clearFieldError("usageUnit")
+                  }}
+                >
+                  <SelectTrigger className={errors.usageUnit ? "border-destructive focus-visible:ring-destructive" : ""}>
+                    <SelectValue placeholder="Select usage unit" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {appSettings.usageUnits.map((unit) => (
+                      <SelectItem key={unit} value={unit}>
+                        {unit}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {errors.usageUnit && <p className="text-sm text-destructive">{errors.usageUnit}</p>}
+              </div>  
             </div>
           </div>
 

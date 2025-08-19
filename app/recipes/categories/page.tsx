@@ -1,12 +1,14 @@
 "use client"
 
-import { useState } from "react"
 import { MainLayout } from "@/components/main-layout"
 import { CategoryDialog } from "@/components/category-dialog"
 import { DataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Pencil, Trash2 } from "lucide-react"
+import { useCategories } from "@/hooks/use-categories"
+import { useToast } from "@/hooks/use-toast"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface Category {
   id: string
@@ -16,54 +18,8 @@ interface Category {
 }
 
 export default function RecipeCategoriesPage() {
-  const [categories, setCategories] = useState<Category[]>([
-    {
-      id: "1",
-      name: "Hot Beverages",
-      description: "Coffee, tea, and other hot drinks",
-      type: "recipe",
-    },
-    {
-      id: "2",
-      name: "Cold Beverages",
-      description: "Iced drinks, smoothies, and cold beverages",
-      type: "recipe",
-    },
-    {
-      id: "3",
-      name: "Pastries",
-      description: "Cakes, muffins, and baked goods",
-      type: "recipe",
-    },
-    {
-      id: "4",
-      name: "Sandwiches",
-      description: "Hot and cold sandwiches",
-      type: "recipe",
-    },
-    {
-      id: "5",
-      name: "Desserts",
-      description: "Sweet treats and dessert items",
-      type: "recipe",
-    },
-  ])
-
-  const handleAddCategory = (categoryData: Omit<Category, "id">) => {
-    const newCategory: Category = {
-      ...categoryData,
-      id: Date.now().toString(),
-    }
-    setCategories([...categories, newCategory])
-  }
-
-  const handleEditCategory = (id: string, categoryData: Omit<Category, "id">) => {
-    setCategories(categories.map((cat) => (cat.id === id ? { ...categoryData, id } : cat)))
-  }
-
-  const handleDeleteCategory = (id: string) => {
-    setCategories(categories.filter((cat) => cat.id !== id))
-  }
+  const { recipeCategories, loading, createCategory, updateCategory, deleteCategory } = useCategories()
+  const { toast } = useToast()
 
   const columns = [
     {
@@ -86,7 +42,14 @@ export default function RecipeCategoriesPage() {
           <CategoryDialog
             category={item}
             type="recipe"
-            onSave={(data) => handleEditCategory(item.id, data)}
+            onSave={async (data) => {
+              try {
+                await updateCategory(item.id, data)
+                toast({ title: "Updated", description: "Category updated" })
+              } catch (e) {
+                toast({ variant: "destructive", title: "Error", description: "Failed to update category" })
+              }
+            }}
             trigger={
               <Button variant="outline" size="sm">
                 <Pencil className="h-4 w-4" />
@@ -96,7 +59,14 @@ export default function RecipeCategoriesPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => handleDeleteCategory(item.id)}
+            onClick={async () => {
+              try {
+                await deleteCategory(item.id)
+                toast({ title: "Deleted", description: "Category removed" })
+              } catch (e) {
+                toast({ variant: "destructive", title: "Error", description: "Failed to delete category" })
+              }
+            }}
             className="text-destructive hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" />
@@ -114,7 +84,17 @@ export default function RecipeCategoriesPage() {
             <h1 className="text-3xl font-bold">Recipe Categories</h1>
             <p className="text-muted-foreground mt-1">Organize your recipes and menu items into categories</p>
           </div>
-          <CategoryDialog type="recipe" onSave={handleAddCategory} />
+          <CategoryDialog
+            type="recipe"
+            onSave={async (data) => {
+              try {
+                await createCategory(data)
+                toast({ title: "Created", description: "Category added" })
+              } catch (e) {
+                toast({ variant: "destructive", title: "Error", description: "Failed to create category" })
+              }
+            }}
+          />
         </div>
 
         <Card>
@@ -122,12 +102,20 @@ export default function RecipeCategoriesPage() {
             <CardTitle>All Categories</CardTitle>
           </CardHeader>
           <CardContent>
-            <DataTable
-              data={categories}
-              columns={columns}
-              searchPlaceholder="Search categories..."
-              defaultItemsPerPage={10}
-            />
+            {loading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : (
+              <DataTable
+                data={recipeCategories}
+                columns={columns}
+                searchPlaceholder="Search categories..."
+                defaultItemsPerPage={10}
+              />
+            )}
           </CardContent>
         </Card>
       </div>

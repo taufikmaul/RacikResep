@@ -30,7 +30,7 @@ interface Category {
 interface CategoryDialogProps {
   category?: Category
   type: "ingredient" | "recipe"
-  onSave: (categoryData: Omit<Category, "id">) => void
+  onSave: (categoryData: Omit<Category, "id">) => Promise<void>
   trigger?: React.ReactNode
 }
 
@@ -74,7 +74,7 @@ export function CategoryDialog({ category, type, onSave, trigger }: CategoryDial
     }
 
     try {
-      onSave({
+      await onSave({
         name: formData.name.trim(),
         description: formData.description.trim(),
         type,

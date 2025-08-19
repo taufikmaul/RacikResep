@@ -200,13 +200,13 @@ export function RecipeDrawer({ open, onOpenChange, recipe, mode }: RecipeDrawerP
       }
 
       if (mode === "edit" && recipe) {
-        updateRecipe(recipe.id, recipeData)
+        await updateRecipe(recipe.id, recipeData)
         toast({
           title: "Success",
           description: "Recipe updated successfully!",
         })
       } else {
-        addRecipe(recipeData)
+        await addRecipe(recipeData)
         toast({
           title: "Success",
           description: "Recipe created successfully!",

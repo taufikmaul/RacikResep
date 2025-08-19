@@ -2,12 +2,13 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { useSettings } from "@/contexts/settings-context"
+import { useAuth } from "@/contexts/auth-context"
 import {
   LayoutDashboard,
   Package,
@@ -55,11 +56,6 @@ const navigation: NavigationItem[] = [
         icon: Package,
       },
       {
-        name: "Add Ingredient",
-        href: "/ingredients?action=add",
-        icon: Plus,
-      },
-      {
         name: "Categories",
         href: "/ingredients/categories",
         icon: FolderOpen,
@@ -74,11 +70,6 @@ const navigation: NavigationItem[] = [
         name: "All Recipes",
         href: "/recipes",
         icon: ChefHat,
-      },
-      {
-        name: "Create Recipe",
-        href: "/recipes?action=create",
-        icon: Plus,
       },
       {
         name: "Categories",
@@ -124,6 +115,13 @@ export function MainLayout({ children }: MainLayoutProps) {
   const [isCollapsed, setIsCollapsed] = useState(false)
   const [expandedItems, setExpandedItems] = useState<string[]>([])
   const { restaurantInfo } = useSettings()
+  const { signOut, user, loading } = useAuth()
+
+  useEffect(() => {
+    if (!loading && !user) {
+      window.location.href = "/login"
+    }
+  }, [loading, user])
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed)
@@ -154,6 +152,10 @@ export function MainLayout({ children }: MainLayoutProps) {
   const isSubItemActive = (subItem: SubMenuItem) => {
     const basePath = subItem.href.split("?")[0]
     return pathname === subItem.href || pathname.startsWith(basePath)
+  }
+
+  if (loading) {
+    return <div className="p-6">Loading...</div>
   }
 
   return (
@@ -269,18 +271,20 @@ export function MainLayout({ children }: MainLayoutProps) {
 
         {/* Logout */}
         <div className="p-2 border-t border-border">
-          <Link href="/login">
-            <Button
-              variant="ghost"
-              className={cn(
-                "w-full gap-3 text-muted-foreground hover:text-foreground transition-all",
-                isCollapsed ? "justify-center px-2" : "justify-start",
-              )}
-            >
-              <LogOut className="h-5 w-5 flex-shrink-0" />
-              {!isCollapsed && <span className="truncate">Logout</span>}
-            </Button>
-          </Link>
+          <Button
+            onClick={async () => {
+              await signOut()
+              window.location.href = "/login"
+            }}
+            variant="ghost"
+            className={cn(
+              "w-full gap-3 text-muted-foreground hover:text-foreground transition-all",
+              isCollapsed ? "justify-center px-2" : "justify-start",
+            )}
+          >
+            <LogOut className="h-5 w-5 flex-shrink-0" />
+            {!isCollapsed && <span className="truncate">Logout</span>}
+          </Button>
         </div>
       </div>
 

@@ -26,12 +26,13 @@ import { formatDistanceToNow } from "date-fns"
 import { useSettings } from "@/contexts/settings-context"
 import { useIngredients } from "@/contexts/ingredients-context"
 import { useRecipes } from "@/contexts/recipes-context"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function DashboardPage() {
   const [showActivityLog, setShowActivityLog] = useState(false)
   const { formatCurrency } = useSettings()
-  const { ingredients } = useIngredients()
-  const { recipes } = useRecipes()
+  const { ingredients, loading: loadingIngredients } = useIngredients()
+  const { recipes, loading: loadingRecipes } = useRecipes()
 
   const stats = {
     ingredients: ingredients.length,
@@ -127,6 +128,8 @@ export default function DashboardPage() {
     }
   }
 
+  const isLoading = loadingIngredients || loadingRecipes
+
   return (
     <MainLayout>
       <div className="space-y-6">
@@ -144,7 +147,9 @@ export default function DashboardPage() {
               <Package className="h-4 w-4 text-blue-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-blue-900">{stats.ingredients}</div>
+              <div className="text-2xl font-bold text-blue-900">
+                {isLoading ? <Skeleton className="h-6 w-12" /> : stats.ingredients}
+              </div>
               <p className="text-xs text-blue-700">Active ingredients in inventory</p>
             </CardContent>
           </Card>
@@ -155,7 +160,9 @@ export default function DashboardPage() {
               <ChefHat className="h-4 w-4 text-green-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-900">{stats.recipes}</div>
+              <div className="text-2xl font-bold text-green-900">
+                {isLoading ? <Skeleton className="h-6 w-12" /> : stats.recipes}
+              </div>
               <p className="text-xs text-green-700">Recipes & menu items</p>
             </CardContent>
           </Card>
@@ -177,7 +184,9 @@ export default function DashboardPage() {
               <TrendingUp className="h-4 w-4 text-orange-600" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-orange-900">{avgProfitMargin}%</div>
+              <div className="text-2xl font-bold text-orange-900">
+                {isLoading ? <Skeleton className="h-6 w-16" /> : `${avgProfitMargin}%`}
+              </div>
               <p className="text-xs text-orange-700">Across all menu items</p>
             </CardContent>
           </Card>
@@ -193,7 +202,11 @@ export default function DashboardPage() {
               <CardDescription>Distribution of ingredients by category</CardDescription>
             </CardHeader>
             <CardContent>
-              {pieChartData.length > 0 ? (
+              {isLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-[200px] w-full" />
+                </div>
+              ) : pieChartData.length > 0 ? (
                 <ChartContainer config={{}} className="h-[200px]">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
@@ -234,7 +247,9 @@ export default function DashboardPage() {
               <CardDescription>COGS vs estimated selling price</CardDescription>
             </CardHeader>
             <CardContent>
-              {recipeCostData.length > 0 ? (
+              {isLoading ? (
+                <Skeleton className="h-[200px] w-full" />
+              ) : recipeCostData.length > 0 ? (
                 <ChartContainer
                   config={{
                     cogs: { label: "COGS", color: "hsl(var(--chart-1))" },
@@ -273,39 +288,43 @@ export default function DashboardPage() {
               <CardDescription>6-month business growth overview</CardDescription>
             </CardHeader>
             <CardContent>
-              <ChartContainer
-                config={{
-                  ingredients: { label: "Ingredients", color: "hsl(220, 70%, 60%)" },
-                  recipes: { label: "Recipes", color: "hsl(142, 70%, 60%)" },
-                  profit: { label: "Profit", color: "hsl(280, 70%, 60%)" },
-                }}
-                className="h-[200px]"
-              >
-                <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={monthlyTrendData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" fontSize={12} />
-                    <YAxis fontSize={12} />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Area
-                      type="monotone"
-                      dataKey="ingredients"
-                      stackId="1"
-                      stroke="hsl(220, 70%, 60%)"
-                      fill="hsl(220, 70%, 60%)"
-                      fillOpacity={0.6}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="recipes"
-                      stackId="1"
-                      stroke="hsl(142, 70%, 60%)"
-                      fill="hsl(142, 70%, 60%)"
-                      fillOpacity={0.6}
-                    />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </ChartContainer>
+              {isLoading ? (
+                <Skeleton className="h-[200px] w-full" />
+              ) : (
+                <ChartContainer
+                  config={{
+                    ingredients: { label: "Ingredients", color: "hsl(220, 70%, 60%)" },
+                    recipes: { label: "Recipes", color: "hsl(142, 70%, 60%)" },
+                    profit: { label: "Profit", color: "hsl(280, 70%, 60%)" },
+                  }}
+                  className="h-[200px]"
+                >
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={monthlyTrendData}>
+                      <CartesianGrid strokeDasharray="3 3" />
+                      <XAxis dataKey="month" fontSize={12} />
+                      <YAxis fontSize={12} />
+                      <ChartTooltip content={<ChartTooltipContent />} />
+                      <Area
+                        type="monotone"
+                        dataKey="ingredients"
+                        stackId="1"
+                        stroke="hsl(220, 70%, 60%)"
+                        fill="hsl(220, 70%, 60%)"
+                        fillOpacity={0.6}
+                      />
+                      <Area
+                        type="monotone"
+                        dataKey="recipes"
+                        stackId="1"
+                        stroke="hsl(142, 70%, 60%)"
+                        fill="hsl(142, 70%, 60%)"
+                        fillOpacity={0.6}
+                      />
+                    </AreaChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              )}
             </CardContent>
           </Card>
         </div>

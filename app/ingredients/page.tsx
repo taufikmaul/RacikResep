@@ -5,9 +5,11 @@ import { IngredientDialog } from "@/components/ingredient-dialog"
 import { DataTable } from "@/components/data-table"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Pencil, Trash2 } from "lucide-react"
 import { useSettings } from "@/contexts/settings-context"
 import { useIngredients } from "@/contexts/ingredients-context"
+import { useToast } from "@/hooks/use-toast"
 
 interface Ingredient {
   id: string
@@ -20,8 +22,9 @@ interface Ingredient {
 }
 
 export default function IngredientsPage() {
-  const { ingredients, addIngredient, updateIngredient, deleteIngredient } = useIngredients()
+  const { ingredients, addIngredient, updateIngredient, deleteIngredient, loading } = useIngredients()
   const { formatCurrency, getCurrencySymbol } = useSettings()
+  const { toast } = useToast()
 
   const calculateUnitPrice = (ingredient: Ingredient) => {
     return (ingredient.purchasePrice / ingredient.netWeight).toFixed(4)
@@ -55,7 +58,7 @@ export default function IngredientsPage() {
       key: "unitPrice" as keyof Ingredient,
       label: `Unit Price (${getCurrencySymbol()}/unit)`,
       sortable: true,
-      render: (_: any, item: Ingredient) => `${getCurrencySymbol()}${calculateUnitPrice(item)}/${item.usageUnit}`,
+      render: (_: any, item: Ingredient) => `${formatCurrency(Number(item.purchasePrice / item.netWeight))}/${item.usageUnit}`,
     },
     {
       key: "actions" as keyof Ingredient,
@@ -74,7 +77,14 @@ export default function IngredientsPage() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => deleteIngredient(item.id)}
+            onClick={async () => {
+              try {
+                await deleteIngredient(item.id)
+                toast({ title: "Deleted", description: "Ingredient removed." })
+              } catch (e) {
+                toast({ variant: "destructive", title: "Error", description: "Failed to delete ingredient." })
+              }
+            }}
             className="text-destructive hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" />
@@ -100,12 +110,20 @@ export default function IngredientsPage() {
             <CardTitle>All Ingredients</CardTitle>
           </CardHeader>
           <CardContent>
-            <DataTable
-              data={ingredients}
-              columns={columns}
-              searchPlaceholder="Search ingredients..."
-              defaultItemsPerPage={5}
-            />
+            {loading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : (
+              <DataTable
+                data={ingredients}
+                columns={columns}
+                searchPlaceholder="Search ingredients..."
+                defaultItemsPerPage={5}
+              />
+            )}
           </CardContent>
         </Card>
       </div>

@@ -75,3 +75,80 @@ Struktur proyek ini dirancang agar mudah dipahami dan dikelola.
 - **`hooks/`**: Custom hooks yang digunakan untuk mengelola logika state dan efek samping.
 - **`lib/`**: Fungsi utilitas umum, seperti fungsi format tanggal atau helper lainnya.
 - **`public/`**: Tempat untuk menyimpan aset statis seperti gambar, logo, dan font.
+ 
+## 🔌 Supabase Setup
+
+Jalankan SQL berikut di Supabase untuk membuat skema dan kebijakan RLS:
+
+```sql
+create extension if not exists "uuid-ossp";
+
+create table if not exists public.categories (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade,
+  name text not null,
+  description text,
+  type text check (type in ('ingredient','recipe')) not null,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.ingredients (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade,
+  name text not null,
+  category_id uuid references public.categories(id) on delete set null,
+  purchase_price numeric not null,
+  net_weight numeric not null,
+  purchase_unit text not null,
+  usage_unit text not null,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.recipes (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade,
+  name text not null,
+  category_id uuid references public.categories(id) on delete set null,
+  total_yield numeric not null,
+  yield_unit text not null,
+  total_cogs numeric not null,
+  labor_cost jsonb,
+  operational_cost jsonb,
+  packaging_cost jsonb,
+  can_be_used_as_ingredient boolean default false,
+  ingredients jsonb,
+  sub_recipe_ingredients jsonb,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.user_settings (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  restaurant_info jsonb,
+  app_settings jsonb,
+  updated_at timestamptz default now()
+);
+
+alter table public.categories enable row level security;
+alter table public.ingredients enable row level security;
+alter table public.recipes enable row level security;
+alter table public.user_settings enable row level security;
+
+create policy "categories_select_own" on public.categories for select using (auth.uid() = user_id);
+create policy "categories_modify_own" on public.categories for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "ingredients_select_own" on public.ingredients for select using (auth.uid() = user_id);
+create policy "ingredients_modify_own" on public.ingredients for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "recipes_select_own" on public.recipes for select using (auth.uid() = user_id);
+create policy "recipes_modify_own" on public.recipes for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+create policy "user_settings_select_own" on public.user_settings for select using (auth.uid() = user_id);
+create policy "user_settings_modify_own" on public.user_settings for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+```
+
+Buat file `.env.local` dengan variabel berikut:
+
+```
+NEXT_PUBLIC_SUPABASE_URL=your-project-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+```

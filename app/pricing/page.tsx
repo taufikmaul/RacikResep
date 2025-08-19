@@ -11,9 +11,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Input } from "@/components/ui/input"
 import { Calculator, TrendingUp, Eye, Trash2, History } from "lucide-react"
 import { useSettings } from "@/contexts/settings-context"
 import { useRecipes } from "@/contexts/recipes-context"
+import { Badge } from "@/components/ui/badge"
+import { Slider } from "@/components/ui/slider"
 
 interface SavedPricing {
   id: string
@@ -141,6 +144,14 @@ export default function PricingPage() {
       const margin = (profitAmount / subtotalBeforeTax) * 100
       setProfitMargin(Math.round(margin))
     }
+  }
+
+  const classifyMargin = (margin: number) => {
+    if (margin >= 50) return { label: "Excellent", color: "bg-green-100 text-green-800" }
+    if (margin >= 35) return { label: "Good", color: "bg-emerald-100 text-emerald-800" }
+    if (margin >= 25) return { label: "Fair", color: "bg-yellow-100 text-yellow-800" }
+    if (margin > 0) return { label: "Low", color: "bg-orange-100 text-orange-800" }
+    return { label: "Loss", color: "bg-red-100 text-red-800" }
   }
 
   const pricingColumns = [
@@ -295,7 +306,66 @@ export default function PricingPage() {
                 </CardContent>
               </Card>
 
-              {/* ... existing code for pricing configuration ... */}
+              {/* Pricing Configuration */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>Pricing Configuration</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="profitMargin">Target Profit Margin</Label>
+                        <Badge variant="secondary">{profitMargin}%</Badge>
+                      </div>
+                      <Slider
+                        id="profitMargin"
+                        value={[profitMargin]}
+                        min={0}
+                        max={80}
+                        step={1}
+                        onValueChange={(v) => setProfitMargin(v[0] ?? 0)}
+                      />
+                      {pricing && (
+                        <div className="text-xs text-muted-foreground">
+                          Suggested: {Math.round(((pricing.recommendedPrice - pricing.taxAmount - pricing.cogs) / (pricing.recommendedPrice - pricing.taxAmount)) * 100)}%
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="taxRate">Tax Rate</Label>
+                        <Badge variant="secondary">{taxRate}%</Badge>
+                      </div>
+                      <Slider id="taxRate" value={[taxRate]} min={0} max={25} step={1} onValueChange={(v) => setTaxRate(v[0] ?? 0)} />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="customPrice">Custom Selling Price (optional)</Label>
+                    <Input
+                      id="customPrice"
+                      type="number"
+                      min={0}
+                      value={customPrice ?? ''}
+                      onChange={(e) => setCustomPrice(e.target.value === '' ? null : Number.parseFloat(e.target.value) || 0)}
+                      placeholder={`e.g., ${formatCurrency((selectedRecipe?.totalCogs || 0) * 2.5)}`}
+                    />
+                    {customPrice !== null && (
+                      <div className="text-xs text-muted-foreground">Custom price overrides margin-based calculation</div>
+                    )}
+                  </div>
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => setCustomPrice(null)}
+                      disabled={customPrice === null}
+                    >
+                      Clear Custom Price
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
             </div>
 
             {/* AI Price Suggestions */}
@@ -308,7 +378,51 @@ export default function PricingPage() {
               />
             )}
 
-            {/* ... existing code for pricing results ... */}
+            {/* Pricing Results */}
+            {selectedRecipe && pricing && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Pricing Results</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="p-4 rounded border bg-muted/30">
+                      <p className="text-sm text-muted-foreground">COGS</p>
+                      <p className="text-lg font-semibold">{formatCurrency(pricing.cogs)}</p>
+                    </div>
+                    <div className="p-4 rounded border bg-muted/30">
+                      <p className="text-sm text-muted-foreground">Profit Amount</p>
+                      <p className="text-lg font-semibold">{formatCurrency(pricing.profitAmount)}</p>
+                      <p className="text-xs text-muted-foreground">({pricing.profitMarginPercent.toFixed(1)}%)</p>
+                    </div>
+                    <div className="p-4 rounded border bg-muted/30">
+                      <p className="text-sm text-muted-foreground">Tax Amount</p>
+                      <p className="text-lg font-semibold">{formatCurrency(pricing.taxAmount)}</p>
+                      <p className="text-xs text-muted-foreground">({taxRate}%)</p>
+                    </div>
+                  </div>
+                  <div className="p-4 rounded border bg-primary/5">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Recommended Selling Price</p>
+                        <p className="text-3xl font-bold text-primary">{formatCurrency(pricing.recommendedPrice)}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-muted-foreground">Margin quality</p>
+                        <span className={`text-xs px-2 py-1 rounded ${classifyMargin(pricing.profitMarginPercent).color}`}>
+                          {classifyMargin(pricing.profitMarginPercent).label}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 justify-end">
+                    <Button type="button" onClick={handleSavePricing} disabled={!selectedRecipe}>
+                      Save Calculation
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {!selectedRecipe && availableRecipes.length > 0 && (
               <Card className="border-dashed">

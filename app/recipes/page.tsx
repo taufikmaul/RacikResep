@@ -12,10 +12,11 @@ import { useSettings } from "@/contexts/settings-context"
 import { useRecipes } from "@/contexts/recipes-context"
 import { useToast } from "@/hooks/use-toast"
 import { Plus, Pencil, Trash2, CheckCircle } from "lucide-react"
+import { Skeleton } from "@/components/ui/skeleton"
 
 export default function RecipesPage() {
   const { formatCurrency } = useSettings()
-  const { recipes, deleteRecipe } = useRecipes()
+  const { recipes, deleteRecipe, loading } = useRecipes()
   const { toast } = useToast()
   const searchParams = useSearchParams()
   const [drawerOpen, setDrawerOpen] = useState(false)
@@ -43,13 +44,12 @@ export default function RecipesPage() {
     setDrawerOpen(true)
   }
 
-  const handleDeleteRecipe = (id: string) => {
-    if (confirm("Are you sure you want to delete this recipe?")) {
-      deleteRecipe(id)
-      toast({
-        title: "Success",
-        description: "Recipe deleted successfully!",
-      })
+  const handleDeleteRecipe = async (id: string) => {
+    try {
+      await deleteRecipe(id)
+      toast({ title: "Success", description: "Recipe deleted successfully!" })
+    } catch (e) {
+      toast({ variant: "destructive", title: "Error", description: "Failed to delete recipe" })
     }
   }
 
@@ -142,7 +142,13 @@ export default function RecipesPage() {
             <CardTitle>All Recipes ({recipes.length})</CardTitle>
           </CardHeader>
           <CardContent>
-            {recipes.length === 0 ? (
+            {loading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ) : recipes.length === 0 ? (
               <div className="text-center py-8">
                 <p className="text-muted-foreground mb-4">No recipes created yet</p>
                 <Button onClick={handleCreateRecipe}>

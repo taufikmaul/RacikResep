@@ -1,6 +1,8 @@
 "use client"
 
-import { createContext, useContext, useState, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react"
+import { supabase } from "@/lib/supabaseClient"
+import { useAuth } from "@/contexts/auth-context"
 
 interface Ingredient {
   id: string
@@ -14,103 +16,106 @@ interface Ingredient {
 
 interface IngredientsContextType {
   ingredients: Ingredient[]
-  addIngredient: (ingredient: Omit<Ingredient, "id">) => void
-  updateIngredient: (id: string, ingredient: Omit<Ingredient, "id">) => void
-  deleteIngredient: (id: string) => void
+  loading: boolean
+  refresh: () => Promise<void>
+  addIngredient: (ingredient: Omit<Ingredient, "id">) => Promise<void>
+  updateIngredient: (id: string, ingredient: Omit<Ingredient, "id">) => Promise<void>
+  deleteIngredient: (id: string) => Promise<void>
   getIngredientById: (id: string) => Ingredient | undefined
 }
 
 const IngredientsContext = createContext<IngredientsContextType | undefined>(undefined)
 
 export function IngredientsProvider({ children }: { children: ReactNode }) {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([
-    {
-      id: "1",
-      name: "Coffee Beans",
-      category: "Beverages",
-      purchasePrice: 25.0,
-      netWeight: 1,
-      purchaseUnit: "kg",
-      usageUnit: "gram",
-    },
-    {
-      id: "2",
-      name: "Whole Milk",
-      category: "Dairy",
-      purchasePrice: 4.5,
-      netWeight: 1,
-      purchaseUnit: "L",
-      usageUnit: "ml",
-    },
-    {
-      id: "3",
-      name: "Sugar",
-      category: "Sweeteners",
-      purchasePrice: 2.0,
-      netWeight: 1,
-      purchaseUnit: "kg",
-      usageUnit: "gram",
-    },
-    {
-      id: "4",
-      name: "Vanilla Extract",
-      category: "Flavorings",
-      purchasePrice: 12.0,
-      netWeight: 0.1,
-      purchaseUnit: "L",
-      usageUnit: "ml",
-    },
-    {
-      id: "5",
-      name: "Cocoa Powder",
-      category: "Baking",
-      purchasePrice: 8.5,
-      netWeight: 0.5,
-      purchaseUnit: "kg",
-      usageUnit: "gram",
-    },
-    {
-      id: "6",
-      name: "Heavy Cream",
-      category: "Dairy",
-      purchasePrice: 6.0,
-      netWeight: 1,
-      purchaseUnit: "L",
-      usageUnit: "ml",
-    },
-    {
-      id: "7",
-      name: "Paper Cup",
-      category: "Packaging",
-      purchasePrice: 15.0,
-      netWeight: 100,
-      purchaseUnit: "pcs",
-      usageUnit: "pcs",
-    },
-    {
-      id: "8",
-      name: "Plastic Lid",
-      category: "Packaging",
-      purchasePrice: 8.0,
-      netWeight: 100,
-      purchaseUnit: "pcs",
-      usageUnit: "pcs",
-    },
-  ])
+  const { user } = useAuth()
+  const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [loading, setLoading] = useState<boolean>(false)
 
-  const addIngredient = (ingredientData: Omit<Ingredient, "id">) => {
-    const newIngredient: Ingredient = {
-      ...ingredientData,
-      id: Date.now().toString(),
+  const mapRowToIngredient = (row: any): Ingredient => ({
+    id: row.id,
+    name: row.name,
+    category: row.categories?.name || "",
+    purchasePrice: Number(row.purchase_price) || 0,
+    netWeight: Number(row.net_weight) || 0,
+    purchaseUnit: row.purchase_unit,
+    usageUnit: row.usage_unit,
+  })
+
+  const refresh = async () => {
+    if (!user) {
+      setIngredients([])
+      return
     }
-    setIngredients((prev) => [...prev, newIngredient])
+    setLoading(true)
+    const { data, error } = await supabase
+      .from("ingredients")
+      .select("id,name,purchase_price,net_weight,purchase_unit,usage_unit,category_id,categories(name)")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true })
+
+    if (error) {
+      setIngredients([])
+    } else {
+      setIngredients((data || []).map(mapRowToIngredient))
+    }
+    setLoading(false)
   }
 
-  const updateIngredient = (id: string, ingredientData: Omit<Ingredient, "id">) => {
-    setIngredients((prev) => prev.map((ing) => (ing.id === id ? { ...ingredientData, id } : ing)))
+  useEffect(() => {
+    refresh()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id])
+
+  const findCategoryId = async (categoryName: string) => {
+    if (!user) return null
+    const { data, error } = await supabase
+      .from("categories")
+      .select("id")
+      .eq("name", categoryName)
+      .eq("type", "ingredient")
+      .eq("user_id", user.id)
+      .maybeSingle()
+    if (error || !data) return null
+    return data.id as string
   }
 
-  const deleteIngredient = (id: string) => {
+  const addIngredient = async (ingredientData: Omit<Ingredient, "id">) => {
+    if (!user) return
+    const categoryId = await findCategoryId(ingredientData.category)
+    const payload = {
+      user_id: user.id,
+      name: ingredientData.name,
+      category_id: categoryId,
+      purchase_price: ingredientData.purchasePrice,
+      net_weight: ingredientData.netWeight,
+      purchase_unit: ingredientData.purchaseUnit,
+      usage_unit: ingredientData.usageUnit,
+    }
+    const { error } = await supabase.from("ingredients").insert(payload)
+    if (error) throw error
+    await refresh()
+  }
+
+  const updateIngredient = async (id: string, ingredientData: Omit<Ingredient, "id">) => {
+    if (!user) return
+    const categoryId = await findCategoryId(ingredientData.category)
+    const payload = {
+      name: ingredientData.name,
+      category_id: categoryId,
+      purchase_price: ingredientData.purchasePrice,
+      net_weight: ingredientData.netWeight,
+      purchase_unit: ingredientData.purchaseUnit,
+      usage_unit: ingredientData.usageUnit,
+    }
+    const { error } = await supabase.from("ingredients").update(payload).eq("id", id).eq("user_id", user.id)
+    if (error) throw error
+    await refresh()
+  }
+
+  const deleteIngredient = async (id: string) => {
+    if (!user) return
+    const { error } = await supabase.from("ingredients").delete().eq("id", id).eq("user_id", user.id)
+    if (error) throw error
     setIngredients((prev) => prev.filter((ing) => ing.id !== id))
   }
 
@@ -122,6 +127,8 @@ export function IngredientsProvider({ children }: { children: ReactNode }) {
     <IngredientsContext.Provider
       value={{
         ingredients,
+        loading,
+        refresh,
         addIngredient,
         updateIngredient,
         deleteIngredient,
