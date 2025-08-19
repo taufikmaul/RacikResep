@@ -1,6 +1,7 @@
 import type React from "react"
 import type { Metadata } from "next"
 import { Inter } from "next/font/google"
+import { AuthProvider } from "@/contexts/auth-context"
 import { SettingsProvider } from "@/contexts/settings-context"
 import { AuthProvider } from "@/contexts/auth-context"
 import { IngredientsProvider } from "@/contexts/ingredients-context"

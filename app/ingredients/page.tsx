@@ -1,5 +1,6 @@
 "use client"
 
+import { useEffect } from "react"
 import { MainLayout } from "@/components/main-layout"
 import { IngredientDialog } from "@/components/ingredient-dialog"
 import { DataTable } from "@/components/data-table"
@@ -11,63 +12,81 @@ import { useSettings } from "@/contexts/settings-context"
 import { useIngredients } from "@/contexts/ingredients-context"
 import { useToast } from "@/hooks/use-toast"
 
-interface Ingredient {
-  id: string
-  name: string
-  category: string
-  purchasePrice: number
-  netWeight: number
-  purchaseUnit: string
-  usageUnit: string
-}
 
 export default function IngredientsPage() {
+<<<<<<< HEAD
   const { ingredients, addIngredient, updateIngredient, deleteIngredient, loading } = useIngredients()
+=======
+  const { ingredients, loading, addIngredient, updateIngredient, deleteIngredient } = useIngredients()
+>>>>>>> refs/remotes/origin/main
   const { formatCurrency, getCurrencySymbol } = useSettings()
   const { toast } = useToast()
 
-  const calculateUnitPrice = (ingredient: Ingredient) => {
-    return (ingredient.purchasePrice / ingredient.netWeight).toFixed(4)
+  const calculateUnitPrice = (ingredient: any) => {
+    return (ingredient.purchase_price / ingredient.net_weight).toFixed(4)
   }
 
+  const handleAddIngredient = async (ingredientData: any) => {
+    const success = await addIngredient(ingredientData)
+    if (success) {
+      // Success toast is handled in the context
+    }
+  }
+
+  const handleUpdateIngredient = async (id: string, ingredientData: any) => {
+    const success = await updateIngredient(id, ingredientData)
+    if (success) {
+      // Success toast is handled in the context
+    }
+  }
+
+  const handleDeleteIngredient = async (id: string) => {
+    if (confirm("Are you sure you want to delete this ingredient?")) {
+      const success = await deleteIngredient(id)
+      if (success) {
+        // Success toast is handled in the context
+      }
+    }
+  }
   const columns = [
     {
-      key: "name" as keyof Ingredient,
+      key: "name" as keyof any,
       label: "Ingredient Name",
       sortable: true,
       render: (value: string) => <span className="font-medium">{value}</span>,
     },
     {
-      key: "category" as keyof Ingredient,
+      key: "category_id" as keyof any,
       label: "Category",
       sortable: true,
+      render: (value: string) => value || "Uncategorized",
     },
     {
-      key: "purchasePrice" as keyof Ingredient,
+      key: "purchase_price" as keyof any,
       label: `Purchase Price (${getCurrencySymbol()})`,
       sortable: true,
       render: (value: number) => formatCurrency(value),
     },
     {
-      key: "purchaseUnit" as keyof Ingredient,
+      key: "purchase_unit" as keyof any,
       label: "Purchase Unit",
       sortable: true,
-      render: (value: string, item: Ingredient) => `${item.netWeight} ${value}`,
+      render: (value: string, item: any) => `${item.net_weight} ${value}`,
     },
     {
-      key: "unitPrice" as keyof Ingredient,
+      key: "unitPrice" as keyof any,
       label: `Unit Price (${getCurrencySymbol()}/unit)`,
       sortable: true,
       render: (_: any, item: Ingredient) => `${formatCurrency(Number(item.purchasePrice / item.netWeight))}/${item.usageUnit}`,
     },
     {
-      key: "actions" as keyof Ingredient,
+      key: "actions" as keyof any,
       label: "Actions",
-      render: (_: any, item: Ingredient) => (
+      render: (_: any, item: any) => (
         <div className="flex justify-end gap-2">
           <IngredientDialog
             ingredient={item}
-            onSave={(data) => updateIngredient(item.id, data)}
+            onSave={(data) => handleUpdateIngredient(item.id, data)}
             trigger={
               <Button variant="outline" size="sm">
                 <Pencil className="h-4 w-4" />
@@ -102,7 +121,7 @@ export default function IngredientsPage() {
             <h1 className="text-3xl font-bold">Ingredient List</h1>
             <p className="text-muted-foreground mt-1">Manage your raw ingredients and their pricing information</p>
           </div>
-          <IngredientDialog onSave={addIngredient} />
+          <IngredientDialog onSave={handleAddIngredient} />
         </div>
 
         <Card>

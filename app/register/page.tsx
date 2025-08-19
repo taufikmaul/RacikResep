@@ -4,6 +4,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useAuth } from "@/contexts/auth-context"
+import { AlertCircle, Loader2 } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { useAuth } from "@/contexts/auth-context"
@@ -35,7 +38,7 @@ export default function RegisterPage() {
     <div className="min-h-screen flex items-center justify-center bg-secondary/30 px-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-semibold">Create a New Account</CardTitle>
+          <CardTitle className="text-2xl font-semibold">Create Account</CardTitle>
           <CardDescription>Get started with RacikResep today</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

@@ -22,6 +22,7 @@ interface IngredientsContextType {
   updateIngredient: (id: string, ingredient: Omit<Ingredient, "id">) => Promise<void>
   deleteIngredient: (id: string) => Promise<void>
   getIngredientById: (id: string) => Ingredient | undefined
+  refreshIngredients: () => Promise<void>
 }
 
 const IngredientsContext = createContext<IngredientsContextType | undefined>(undefined)
@@ -120,7 +121,11 @@ export function IngredientsProvider({ children }: { children: ReactNode }) {
   }
 
   const getIngredientById = (id: string) => {
-    return ingredients.find((ing) => ing.id === id)
+    return ingredients.find(ing => ing.id === id)
+  }
+
+  const refreshIngredients = async () => {
+    await fetchIngredients()
   }
 
   return (
@@ -133,6 +138,7 @@ export function IngredientsProvider({ children }: { children: ReactNode }) {
         updateIngredient,
         deleteIngredient,
         getIngredientById,
+        refreshIngredients
       }}
     >
       {children}

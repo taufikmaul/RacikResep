@@ -10,3 +10,5 @@ node_modules
 .next
 .pnpm-store
 .pnpm-workspace-state.json
+.gitignore
+test-results

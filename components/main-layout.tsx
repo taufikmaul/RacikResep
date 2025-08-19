@@ -7,6 +7,8 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { AuthGuard } from "@/components/auth-guard"
+import { useAuth } from "@/contexts/auth-context"
 import { useSettings } from "@/contexts/settings-context"
 import { useAuth } from "@/contexts/auth-context"
 import {
@@ -159,6 +161,7 @@ export function MainLayout({ children }: MainLayoutProps) {
   }
 
   return (
+    <AuthGuard>
     <div className="flex h-screen bg-background">
       {/* Sidebar */}
       <div
@@ -258,8 +261,8 @@ export function MainLayout({ children }: MainLayoutProps) {
                           >
                             <subItem.icon className="h-4 w-4" />
                             {subItem.name}
-                          </Button>
                         </Link>
+                onClick={handleLogout}
                       )
                     })}
                   </div>
@@ -287,6 +290,7 @@ export function MainLayout({ children }: MainLayoutProps) {
           </Button>
         </div>
       </div>
+    </AuthGuard>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col overflow-hidden">

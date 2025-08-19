@@ -4,6 +4,7 @@ import { MainLayout } from "@/components/main-layout"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
 import { ActivityLogDialog } from "@/components/activity-log-dialog"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { Package, ChefHat, Calculator, TrendingUp, Activity, Eye, PieChartIcon, BarChart3Icon } from "lucide-react"
@@ -31,8 +32,15 @@ import { Skeleton } from "@/components/ui/skeleton"
 export default function DashboardPage() {
   const [showActivityLog, setShowActivityLog] = useState(false)
   const { formatCurrency } = useSettings()
+<<<<<<< HEAD
   const { ingredients, loading: loadingIngredients } = useIngredients()
   const { recipes, loading: loadingRecipes } = useRecipes()
+=======
+  const { ingredients, loading: ingredientsLoading } = useIngredients()
+  const { recipes, loading: recipesLoading } = useRecipes()
+
+  const isLoading = ingredientsLoading || recipesLoading
+>>>>>>> refs/remotes/origin/main
 
   const stats = {
     ingredients: ingredients.length,
@@ -57,7 +65,7 @@ export default function DashboardPage() {
 
   const ingredientCategoryData = ingredients.reduce(
     (acc, ingredient) => {
-      const category = ingredient.category || "Uncategorized"
+      const category = ingredient.category_id || "Uncategorized"
       acc[category] = (acc[category] || 0) + 1
       return acc
     },

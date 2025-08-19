@@ -14,15 +14,6 @@ import { useCategories } from "@/hooks/use-categories"
 import { useToast } from "@/hooks/use-toast"
 import { AlertCircle, Plus } from "lucide-react"
 
-interface Ingredient {
-  id: string
-  name: string
-  category: string
-  purchasePrice: number
-  netWeight: number
-  purchaseUnit: string
-  usageUnit: string
-}
 
 interface IngredientDialogProps {
   ingredient?: Ingredient
@@ -34,19 +25,19 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
   const [open, setOpen] = useState(false)
   const [formData, setFormData] = useState({
     name: ingredient?.name || "",
-    category: ingredient?.category || "",
-    purchasePrice: ingredient?.purchasePrice || 0,
-    netWeight: ingredient?.netWeight || 0,
-    purchaseUnit: ingredient?.purchaseUnit || "",
-    usageUnit: ingredient?.usageUnit || "",
+    category_id: ingredient?.category_id || "",
+    purchase_price: ingredient?.purchase_price || 0,
+    net_weight: ingredient?.net_weight || 0,
+    purchase_unit: ingredient?.purchase_unit || "",
+    usage_unit: ingredient?.usage_unit || "",
   })
   const [errors, setErrors] = useState<{
     name?: string
-    category?: string
-    purchasePrice?: string
-    netWeight?: string
-    purchaseUnit?: string
-    usageUnit?: string
+    category_id?: string
+    purchase_price?: string
+    net_weight?: string
+    purchase_unit?: string
+    usage_unit?: string
     general?: string
   }>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -64,28 +55,28 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
       newErrors.name = "Ingredient name must be at least 2 characters"
     }
 
-    if (!formData.category) {
-      newErrors.category = "Please select a category"
+    if (!formData.category_id) {
+      newErrors.category_id = "Please select a category"
     }
 
-    if (formData.purchasePrice <= 0) {
-      newErrors.purchasePrice = "Purchase price must be greater than 0"
-    } else if (formData.purchasePrice > 999999) {
-      newErrors.purchasePrice = "Purchase price is too high"
+    if (formData.purchase_price <= 0) {
+      newErrors.purchase_price = "Purchase price must be greater than 0"
+    } else if (formData.purchase_price > 999999) {
+      newErrors.purchase_price = "Purchase price is too high"
     }
 
-    if (formData.netWeight <= 0) {
-      newErrors.netWeight = "Net weight must be greater than 0"
-    } else if (formData.netWeight > 999999) {
-      newErrors.netWeight = "Net weight is too high"
+    if (formData.net_weight <= 0) {
+      newErrors.net_weight = "Net weight must be greater than 0"
+    } else if (formData.net_weight > 999999) {
+      newErrors.net_weight = "Net weight is too high"
     }
 
-    if (!formData.purchaseUnit) {
-      newErrors.purchaseUnit = "Please select a purchase unit"
+    if (!formData.purchase_unit) {
+      newErrors.purchase_unit = "Please select a purchase unit"
     }
 
-    if (!formData.usageUnit) {
-      newErrors.usageUnit = "Please select a usage unit"
+    if (!formData.usage_unit) {
+      newErrors.usage_unit = "Please select a usage unit"
     }
 
     setErrors(newErrors)
@@ -111,20 +102,15 @@ export function IngredientDialog({ ingredient, onSave, trigger }: IngredientDial
       if (!ingredient) {
         setFormData({
           name: "",
-          category: "",
-          purchasePrice: 0,
-          netWeight: 0,
-          purchaseUnit: "",
-          usageUnit: "",
+          category_id: "",
+          purchase_price: 0,
+          net_weight: 0,
+          purchase_unit: "",
+          usage_unit: "",
         })
       }
       setErrors({})
     } catch (error) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to save ingredient. Please try again.",
-      })
       setErrors({ general: "Failed to save ingredient. Please try again." })
     } finally {
       setIsSubmitting(false)
