@@ -222,37 +222,89 @@ export default function SettingsPage() {
               )}
             </Button>
           </div>
+          <div className="flex flex-wrap gap-5">
+            <Card className="w-full">
+              <CardHeader>
+                <CardTitle>Restaurant Information</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <FormField
+                  control={form.control}
+                  name="restaurantName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Restaurant Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Enter restaurant name"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-          <Tabs defaultValue="restaurant" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger
-                value="restaurant"
-                className="flex items-center gap-2"
-              >
-                <Store className="h-4 w-4" />
-                Restaurant Info
-              </TabsTrigger>
-              <TabsTrigger value="app" className="flex items-center gap-2">
-                <Cog className="h-4 w-4" />
-                App Settings
-              </TabsTrigger>
-            </TabsList>
+                <FormItem>
+                  <FormLabel>Logo</FormLabel>
+                  <FormControl>
+                    <div className="flex items-center gap-4">
+                      <div className="w-20 h-20 border-2 border-dashed border-muted-foreground/25 rounded-lg flex items-center justify-center overflow-hidden">
+                        {restaurantInfo.logo ? (
+                          <img
+                            src={restaurantInfo.logo || "/placeholder.svg"}
+                            alt="Restaurant logo"
+                            className="w-full h-full object-cover rounded-lg"
+                          />
+                        ) : (
+                          <Upload className="h-8 w-8 text-muted-foreground" />
+                        )}
+                      </div>
+                      <div className="flex flex-col gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => fileInputRef.current?.click()}
+                          type="button"
+                        >
+                          <Upload className="h-4 w-4 mr-2" />
+                          Upload Logo
+                        </Button>
+                        {restaurantInfo.logo && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => updateRestaurantInfo({ logo: "" })}
+                            type="button"
+                          >
+                            Remove Logo
+                          </Button>
+                        )}
+                      </div>
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleLogoUpload}
+                        className="hidden"
+                      />
+                    </div>
+                  </FormControl>
+                  <FormDescription>
+                    Recommended: Square image, max 5MB. Supported formats:
+                    JPG, PNG, GIF, WebP
+                  </FormDescription>
+                </FormItem>
 
-            <TabsContent value="restaurant" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>Restaurant Information</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
+                <div className="grid grid-cols-2 gap-4">
                   <FormField
                     control={form.control}
-                    name="restaurantName"
+                    name="restaurantPhone"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Restaurant Name</FormLabel>
+                        <FormLabel>Phone Number</FormLabel>
                         <FormControl>
                           <Input
-                            placeholder="Enter restaurant name"
+                            placeholder="Enter phone number"
                             {...field}
                           />
                         </FormControl>
@@ -260,293 +312,218 @@ export default function SettingsPage() {
                       </FormItem>
                     )}
                   />
+                  <FormField
+                    control={form.control}
+                    name="restaurantEmail"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email Address</FormLabel>
+                        <FormControl>
+                          <Input
+                            type="email"
+                            placeholder="Enter email address"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="w-full md:w-1/2 flex-1">
+              <CardHeader>
+                <CardTitle>General Settings</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-rows-3 gap-4">
+                  <FormField
+                    control={form.control}
+                    name="currency"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Currency</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {CURRENCIES.map((currency) => (
+                              <SelectItem
+                                key={currency.value}
+                                value={currency.value}
+                              >
+                                {currency.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="language"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Language</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {LANGUAGES.map((language) => (
+                              <SelectItem
+                                key={language.value}
+                                value={language.value}
+                              >
+                                {language.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="theme"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Theme</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {THEMES.map((theme) => (
+                              <SelectItem
+                                key={theme.value}
+                                value={theme.value}
+                              >
+                                {theme.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </CardContent>
+            </Card>
 
-                  <FormItem>
-                    <FormLabel>Logo</FormLabel>
-                    <FormControl>
-                      <div className="flex items-center gap-4">
-                        <div className="w-20 h-20 border-2 border-dashed border-muted-foreground/25 rounded-lg flex items-center justify-center overflow-hidden">
-                          {restaurantInfo.logo ? (
-                            <img
-                              src={restaurantInfo.logo || "/placeholder.svg"}
-                              alt="Restaurant logo"
-                              className="w-full h-full object-cover rounded-lg"
-                            />
-                          ) : (
-                            <Upload className="h-8 w-8 text-muted-foreground" />
-                          )}
-                        </div>
-                        <div className="flex flex-col gap-2">
+            <Card className="w-full md:w-1/2 flex-1">
+              <CardHeader>
+                <CardTitle>Units Management</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-flow-col grid-cols-1 grid-rows-2 gap-5">
+                <FormItem>
+                    <FormLabel className="text-base font-medium">
+                      Purchase Units
+                    </FormLabel>
+                    <FormDescription>
+                      Units used when purchasing ingredients
+                    </FormDescription>
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {appSettings.purchaseUnits.map(unit => (
+                        <Badge
+                          key={unit}
+                          variant="secondary"
+                          className="flex items-center gap-1"
+                        >
+                          {unit}
                           <Button
-                            variant="outline"
-                            onClick={() => fileInputRef.current?.click()}
-                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-4 w-4 p-0 hover:bg-destructive hover:text-destructive-foreground"
+                            onClick={() => removePurchaseUnit(unit)}
                           >
-                            <Upload className="h-4 w-4 mr-2" />
-                            Upload Logo
+                            <X className="h-3 w-3" />
                           </Button>
-                          {restaurantInfo.logo && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => updateRestaurantInfo({ logo: "" })}
-                              type="button"
-                            >
-                              Remove Logo
-                            </Button>
-                          )}
-                        </div>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleLogoUpload}
-                          className="hidden"
+                        </Badge>
+                      ))}
+                    </div>
+                    <FormControl>
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="Add new purchase unit"
+                          value={newPurchaseUnit}
+                          onChange={e => setNewPurchaseUnit(e.target.value)}
+                          onKeyPress={e =>
+                            e.key === "Enter" && addPurchaseUnit()
+                          }
                         />
+                        <Button onClick={addPurchaseUnit} size="sm">
+                          <Plus className="h-4 w-4" />
+                        </Button>
                       </div>
                     </FormControl>
-                    <FormDescription>
-                      Recommended: Square image, max 5MB. Supported formats:
-                      JPG, PNG, GIF, WebP
-                    </FormDescription>
                   </FormItem>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="restaurantPhone"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Phone Number</FormLabel>
-                          <FormControl>
-                            <Input
-                              placeholder="Enter phone number"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="restaurantEmail"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email Address</FormLabel>
-                          <FormControl>
-                            <Input
-                              type="email"
-                              placeholder="Enter email address"
-                              {...field}
-                            />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-
-            <TabsContent value="app" className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle>General Settings</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="grid grid-cols-3 gap-4">
-                    <FormField
-                      control={form.control}
-                      name="currency"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Currency</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
+                  <FormItem>
+                    <FormLabel className="text-base font-medium">
+                      Usage Units
+                    </FormLabel>
+                    <FormDescription>
+                      Units used in recipes and calculations
+                    </FormDescription>
+                    <div className="flex flex-wrap gap-2 mb-3">
+                      {appSettings.usageUnits.map(unit => (
+                        <Badge
+                          key={unit}
+                          variant="secondary"
+                          className="flex items-center gap-1"
+                        >
+                          {unit}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-4 w-4 p-0 hover:bg-destructive hover:text-destructive-foreground"
+                            onClick={() => removeUsageUnit(unit)}
                           >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {CURRENCIES.map((currency) => (
-                                <SelectItem
-                                  key={currency.value}
-                                  value={currency.value}
-                                >
-                                  {currency.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="language"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Language</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {LANGUAGES.map((language) => (
-                                <SelectItem
-                                  key={language.value}
-                                  value={language.value}
-                                >
-                                  {language.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="theme"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Theme</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {THEMES.map((theme) => (
-                                <SelectItem
-                                  key={theme.value}
-                                  value={theme.value}
-                                >
-                                  {theme.label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle>Units Management</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="space-y-4">
-                    <FormItem>
-                      <FormLabel className="text-base font-medium">
-                        Purchase Units
-                      </FormLabel>
-                      <FormDescription>
-                        Units used when purchasing ingredients
-                      </FormDescription>
-                      <div className="flex flex-wrap gap-2 mb-3">
-                        {appSettings.purchaseUnits.map(unit => (
-                          <Badge
-                            key={unit}
-                            variant="secondary"
-                            className="flex items-center gap-1"
-                          >
-                            {unit}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-4 w-4 p-0 hover:bg-destructive hover:text-destructive-foreground"
-                              onClick={() => removePurchaseUnit(unit)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </Badge>
-                        ))}
-                      </div>
-                      <FormControl>
-                        <div className="flex gap-2">
-                          <Input
-                            placeholder="Add new purchase unit"
-                            value={newPurchaseUnit}
-                            onChange={e => setNewPurchaseUnit(e.target.value)}
-                            onKeyPress={e =>
-                              e.key === "Enter" && addPurchaseUnit()
-                            }
-                          />
-                          <Button onClick={addPurchaseUnit} size="sm">
-                            <Plus className="h-4 w-4" />
+                            <X className="h-3 w-3" />
                           </Button>
-                        </div>
-                      </FormControl>
-                    </FormItem>
-
-                    <Separator />
-
-                    <FormItem>
-                      <FormLabel className="text-base font-medium">
-                        Usage Units
-                      </FormLabel>
-                      <FormDescription>
-                        Units used in recipes and calculations
-                      </FormDescription>
-                      <div className="flex flex-wrap gap-2 mb-3">
-                        {appSettings.usageUnits.map(unit => (
-                          <Badge
-                            key={unit}
-                            variant="secondary"
-                            className="flex items-center gap-1"
-                          >
-                            {unit}
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="h-4 w-4 p-0 hover:bg-destructive hover:text-destructive-foreground"
-                              onClick={() => removeUsageUnit(unit)}
-                            >
-                              <X className="h-3 w-3" />
-                            </Button>
-                          </Badge>
-                        ))}
+                        </Badge>
+                      ))}
+                    </div>
+                    <FormControl>
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="Add new usage unit"
+                          value={newUsageUnit}
+                          onChange={e => setNewUsageUnit(e.target.value)}
+                          onKeyPress={e => e.key === "Enter" && addUsageUnit()}
+                        />
+                        <Button onClick={addUsageUnit} size="sm">
+                          <Plus className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <FormControl>
-                        <div className="flex gap-2">
-                          <Input
-                            placeholder="Add new usage unit"
-                            value={newUsageUnit}
-                            onChange={e => setNewUsageUnit(e.target.value)}
-                            onKeyPress={e => e.key === "Enter" && addUsageUnit()}
-                          />
-                          <Button onClick={addUsageUnit} size="sm">
-                            <Plus className="h-4 w-4" />
-                          </Button>
-                        </div>
-                      </FormControl>
-                    </FormItem>
-                  </div>
-                </CardContent>
-              </Card>
-            </TabsContent>
-          </Tabs>
+                    </FormControl>
+                  </FormItem>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </form>
       </Form>
     </MainLayout>

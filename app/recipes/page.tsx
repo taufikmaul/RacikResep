@@ -1,113 +1,75 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { MainLayout } from "@/components/main-layout"
 import { DataTable } from "@/components/data-table"
-import { RecipeDrawer } from "@/components/recipe-drawer"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useSettings } from "@/contexts/settings-context"
-import { useRecipes } from "@/contexts/recipes-context"
+import { useRecipes, Recipe } from "@/contexts/recipes-context"
+import { useSalesChannels } from "@/hooks/use-sales-channels"
 import { useToast } from "@/hooks/use-toast"
-import { Plus, Pencil, Trash2, CheckCircle } from "lucide-react"
+import { Plus, Pencil, Trash2 } from "lucide-react"
 
 export default function RecipesPage() {
   const { formatCurrency } = useSettings()
   const { recipes, deleteRecipe, loading } = useRecipes()
+  const { channels } = useSalesChannels()
   const { toast } = useToast()
-  const searchParams = useSearchParams()
-  const [drawerOpen, setDrawerOpen] = useState(false)
-  const [selectedRecipe, setSelectedRecipe] = useState<any>(null)
-  const [drawerMode, setDrawerMode] = useState<"create" | "edit">("create")
-
-  useEffect(() => {
-    const action = searchParams.get("action")
-    if (action === "create") {
-      setDrawerMode("create")
-      setSelectedRecipe(null)
-      setDrawerOpen(true)
-    }
-  }, [searchParams])
-
-  const handleCreateRecipe = () => {
-    setDrawerMode("create")
-    setSelectedRecipe(null)
-    setDrawerOpen(true)
-  }
-
-  const handleEditRecipe = (recipe: any) => {
-    setDrawerMode("edit")
-    setSelectedRecipe(recipe)
-    setDrawerOpen(true)
-  }
+  const router = useRouter()
 
   const handleDeleteRecipe = async (id: string) => {
-    try {
-      await deleteRecipe(id)
-      toast({ title: "Success", description: "Recipe deleted successfully!" })
-    } catch (e) {
-      toast({ variant: "destructive", title: "Error", description: "Failed to delete recipe" })
+    if (confirm("Are you sure you want to delete this recipe? This action cannot be undone.")) {
+      try {
+        await deleteRecipe(id)
+        toast({ title: "Success", description: "Recipe deleted successfully!" })
+      } catch (e) {
+        toast({ variant: "destructive", title: "Error", description: "Failed to delete recipe" })
+      }
     }
   }
 
   const columns = [
     {
-      key: "name" as keyof any,
+      key: "name",
       label: "Recipe/Menu Name",
-      sortable: true,
       render: (value: string) => <span className="font-medium">{value}</span>,
     },
     {
-      key: "category" as keyof any,
+      key: "category",
       label: "Category",
-      sortable: true,
       render: (value: string) => <Badge variant="secondary">{value}</Badge>,
     },
     {
-      key: "totalYield" as keyof any,
-      label: "Total Yield",
-      sortable: true,
-      render: (value: number, item: any) => (
-        <span>
-          {value} {item.yieldUnit}
-        </span>
-      ),
-    },
-    {
-      key: "totalCogs" as keyof any,
+      key: "totalCogs",
       label: "Total COGS",
-      sortable: true,
       render: (value: number) => formatCurrency(value),
     },
     {
-      key: "cogsPerUnit" as keyof any,
-      label: "COGS per Unit",
-      sortable: true,
-      render: (value: number) => formatCurrency(value),
+      key: "sellingPrice",
+      label: "Dine-in Price",
+      render: (_: any, item: Recipe) => {
+        const dineInChannel = channels.find(c => c.name.toLowerCase() === 'dine-in');
+        const price = item.prices.find(p => p.channel_id === dineInChannel?.id)?.selling_price;
+        return price ? formatCurrency(price) : <span className="text-muted-foreground">-</span>;
+      },
     },
     {
-      key: "canBeUsedAsIngredient" as keyof any,
-      label: "Recipe Ingredient",
-      sortable: true,
-      render: (value: boolean) =>
-        value ? (
-          <div className="flex items-center gap-1 text-green-600">
-            <CheckCircle className="h-4 w-4" />
-            <span className="text-xs">Can be used</span>
-          </div>
-        ) : (
-          <span className="text-xs text-muted-foreground">Not available</span>
-        ),
+      key: "pricedChannels",
+      label: "Priced Channels",
+      render: (_: any, item: Recipe) => {
+        const count = item.prices.length;
+        return count > 0 ? <Badge>{count} Channel(s)</Badge> : <Badge variant="outline">Not Set</Badge>;
+      },
     },
     {
-      key: "actions" as keyof any,
+      key: "actions",
       label: "Actions",
-      render: (_: any, item: any) => (
+      render: (_: any, item: Recipe) => (
         <div className="flex justify-end gap-2">
-          <Button variant="outline" size="sm" onClick={() => handleEditRecipe(item)}>
+          <Button variant="outline" size="sm" onClick={() => router.push(`/recipes/edit/${item.id}`)}>
             <Pencil className="h-4 w-4" />
           </Button>
           <Button
@@ -131,7 +93,7 @@ export default function RecipesPage() {
             <h1 className="text-3xl font-bold">Recipe & Menu List</h1>
             <p className="text-muted-foreground mt-1">Manage your recipes and track their cost of goods sold</p>
           </div>
-          <Button onClick={handleCreateRecipe}>
+          <Button onClick={() => router.push("/recipes/create")}>
             <Plus className="h-4 w-4 mr-2" />
             Create New Recipe
           </Button>
@@ -148,14 +110,6 @@ export default function RecipesPage() {
                 <Skeleton className="h-10 w-full" />
                 <Skeleton className="h-10 w-full" />
               </div>
-            ) : recipes.length === 0 ? (
-              <div className="text-center py-8">
-                <p className="text-muted-foreground mb-4">No recipes created yet</p>
-                <Button onClick={handleCreateRecipe}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Your First Recipe
-                </Button>
-              </div>
             ) : (
               <DataTable
                 data={recipes}
@@ -166,8 +120,6 @@ export default function RecipesPage() {
             )}
           </CardContent>
         </Card>
-
-        <RecipeDrawer open={drawerOpen} onOpenChange={setDrawerOpen} recipe={selectedRecipe} mode={drawerMode} />
       </div>
     </MainLayout>
   )

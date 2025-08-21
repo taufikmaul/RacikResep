@@ -15,6 +15,7 @@ import { useIngredients } from "@/contexts/ingredients-context"
 import { useRecipes } from "@/contexts/recipes-context"
 import { useToast } from "@/hooks/use-toast"
 import { AlertCircle } from "lucide-react"
+import { Separator } from "@radix-ui/react-select"
 
 interface RecipeIngredient {
   ingredientId: string
@@ -263,12 +264,12 @@ export function RecipeDrawer({ open, onOpenChange, recipe, mode }: RecipeDrawerP
             </Alert>
           )}
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle>Recipe Information</CardTitle>
-              </CardHeader>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <Card>
               <CardContent className="space-y-4">
+                <h4 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">
+                  Recipe Information
+                </h4>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="recipeName">Recipe Name</Label>
@@ -325,7 +326,7 @@ export function RecipeDrawer({ open, onOpenChange, recipe, mode }: RecipeDrawerP
                     </Select>
                   </div>
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex items-start gap-3">
                   <input
                     type="checkbox"
                     id="canBeUsedAsIngredient"
@@ -333,133 +334,134 @@ export function RecipeDrawer({ open, onOpenChange, recipe, mode }: RecipeDrawerP
                     onChange={(e) => setCanBeUsedAsIngredient(e.target.checked)}
                     className="rounded border-gray-300"
                   />
-                  <Label htmlFor="canBeUsedAsIngredient" className="text-sm">
-                    Recipe Ingredients
-                  </Label>
-                  <p className="text-xs text-muted-foreground">This recipe can be used in other recipes</p>
+                  <div className="grid gap-2">
+                    <Label htmlFor="terms-2">Recipe Ingredients</Label>
+                    <p className="text-muted-foreground text-sm">
+                      This recipe can be used in other recipes
+                    </p>
+                  </div>
+                </div>
+                <Separator className="my-4" />
+                <h4 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">
+                  Recipe Compostion
+                </h4>
+                <RecipeIngredientSelector
+                  ingredients={ingredients}
+                  recipeIngredients={recipeIngredients}
+                  subRecipeIngredients={subRecipeIngredients}
+                  onAddIngredient={handleAddIngredient}
+                  onRemoveIngredient={handleRemoveIngredient}
+                  onUpdateIngredient={handleUpdateIngredient}
+                  onAddSubRecipe={handleAddSubRecipe}
+                  onRemoveSubRecipe={handleRemoveSubRecipe}
+                  onUpdateSubRecipe={handleUpdateSubRecipe}
+                />
+                <Separator className="my-4" />
+                <h4 className="scroll-m-20 border-b pb-2 text-3xl font-semibold tracking-tight first:mt-0">
+                  Additional Cost
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <div className="space-y-3">
+                    <Label htmlFor="laborCost">Labor Cost</Label>
+                    <Input
+                      id="laborCost"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={laborCost.amount}
+                      onChange={(e) => setLaborCost({ ...laborCost, amount: Number.parseFloat(e.target.value) || 0 })}
+                      placeholder="0.00"
+                    />
+                    <Input
+                      placeholder="Notes (e.g., 15 minutes prep time)"
+                      value={laborCost.notes}
+                      onChange={(e) => setLaborCost({ ...laborCost, notes: e.target.value })}
+                      className="text-sm"
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <Label htmlFor="operationalCost">Operational Cost</Label>
+                    <Input
+                      id="operationalCost"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={operationalCost.amount}
+                      onChange={(e) =>
+                        setOperationalCost({ ...operationalCost, amount: Number.parseFloat(e.target.value) || 0 })
+                      }
+                      placeholder="0.00"
+                    />
+                    <Input
+                      placeholder="Notes (e.g., electricity, gas)"
+                      value={operationalCost.notes}
+                      onChange={(e) => setOperationalCost({ ...operationalCost, notes: e.target.value })}
+                      className="text-sm"
+                    />
+                  </div>
+                  <div className="space-y-3">
+                    <Label htmlFor="packagingCost">Additional Packaging</Label>
+                    <Input
+                      id="packagingCost"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={packagingCost.amount}
+                      onChange={(e) =>
+                        setPackagingCost({ ...packagingCost, amount: Number.parseFloat(e.target.value) || 0 })
+                      }
+                      placeholder="0.00"
+                    />
+                    <Input
+                      placeholder="Notes (e.g., special wrapping)"
+                      value={packagingCost.notes}
+                      onChange={(e) => setPackagingCost({ ...packagingCost, notes: e.target.value })}
+                      className="text-sm"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle>Cost Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>Main Ingredients:</span>
+                    <span>{formatCurrency(ingredientsCost)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Recipe Ingredients:</span>
+                    <span>{formatCurrency(subRecipesCost)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Labor:</span>
+                    <span>{formatCurrency(laborCost.amount)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Operational:</span>
+                    <span>{formatCurrency(operationalCost.amount)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Packaging:</span>
+                    <span>{formatCurrency(packagingCost.amount + packagingIngredientsCost)}</span>
+                  </div>
+                  <hr />
+                  <div className="flex justify-between font-bold text-lg">
+                    <span>Total COGS:</span>
+                    <span className="text-primary">{formatCurrency(totalCogs)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-muted-foreground">
+                    <span>Cost per {yieldUnit}:</span>
+                    <span>{formatCurrency(totalCogs / totalYield)}</span>
+                  </div>
                 </div>
               </CardContent>
             </Card>
           </div>
-
-          <RecipeIngredientSelector
-            ingredients={ingredients}
-            recipeIngredients={recipeIngredients}
-            subRecipeIngredients={subRecipeIngredients}
-            onAddIngredient={handleAddIngredient}
-            onRemoveIngredient={handleRemoveIngredient}
-            onUpdateIngredient={handleUpdateIngredient}
-            onAddSubRecipe={handleAddSubRecipe}
-            onRemoveSubRecipe={handleRemoveSubRecipe}
-            onUpdateSubRecipe={handleUpdateSubRecipe}
-          />
-
-          <Card className="mb-6">
-            <CardHeader>
-              <CardTitle>Additional Costs</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-3">
-                  <Label htmlFor="laborCost">Labor Cost</Label>
-                  <Input
-                    id="laborCost"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={laborCost.amount}
-                    onChange={(e) => setLaborCost({ ...laborCost, amount: Number.parseFloat(e.target.value) || 0 })}
-                    placeholder="0.00"
-                  />
-                  <Input
-                    placeholder="Notes (e.g., 15 minutes prep time)"
-                    value={laborCost.notes}
-                    onChange={(e) => setLaborCost({ ...laborCost, notes: e.target.value })}
-                    className="text-sm"
-                  />
-                </div>
-                <div className="space-y-3">
-                  <Label htmlFor="operationalCost">Operational Cost</Label>
-                  <Input
-                    id="operationalCost"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={operationalCost.amount}
-                    onChange={(e) =>
-                      setOperationalCost({ ...operationalCost, amount: Number.parseFloat(e.target.value) || 0 })
-                    }
-                    placeholder="0.00"
-                  />
-                  <Input
-                    placeholder="Notes (e.g., electricity, gas)"
-                    value={operationalCost.notes}
-                    onChange={(e) => setOperationalCost({ ...operationalCost, notes: e.target.value })}
-                    className="text-sm"
-                  />
-                </div>
-                <div className="space-y-3">
-                  <Label htmlFor="packagingCost">Additional Packaging</Label>
-                  <Input
-                    id="packagingCost"
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={packagingCost.amount}
-                    onChange={(e) =>
-                      setPackagingCost({ ...packagingCost, amount: Number.parseFloat(e.target.value) || 0 })
-                    }
-                    placeholder="0.00"
-                  />
-                  <Input
-                    placeholder="Notes (e.g., special wrapping)"
-                    value={packagingCost.notes}
-                    onChange={(e) => setPackagingCost({ ...packagingCost, notes: e.target.value })}
-                    className="text-sm"
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Cost Summary</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span>Main Ingredients:</span>
-                  <span>{formatCurrency(ingredientsCost)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Recipe Ingredients:</span>
-                  <span>{formatCurrency(subRecipesCost)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Labor:</span>
-                  <span>{formatCurrency(laborCost.amount)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Operational:</span>
-                  <span>{formatCurrency(operationalCost.amount)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Packaging:</span>
-                  <span>{formatCurrency(packagingCost.amount + packagingIngredientsCost)}</span>
-                </div>
-                <hr />
-                <div className="flex justify-between font-bold text-lg">
-                  <span>Total COGS:</span>
-                  <span className="text-primary">{formatCurrency(totalCogs)}</span>
-                </div>
-                <div className="flex justify-between text-sm text-muted-foreground">
-                  <span>Cost per {yieldUnit}:</span>
-                  <span>{formatCurrency(totalCogs / totalYield)}</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          
         </div>
 
         <DrawerFooter>
